@@ -9,8 +9,11 @@ struct HomeView: View {
     @State private var coinGatePassed = false
     @State private var wobble = false
     @State private var showStamps = false
+    @State private var showWeekly = false
     @State private var coinsFlying = false
     @State private var coinsLanded = false
+    /// How tall the Buddy and its rows want to be, before they are fitted to the room on Home.
+    @State private var buddyHeight: CGFloat = 0
 
     var body: some View {
         // While a new trick is being taught, everything but the Buddy steps back.
@@ -27,14 +30,24 @@ struct HomeView: View {
                         .padding(.top, compact ? 9 : 14)
                         .accessibilityElement().accessibilityIdentifier("home-logo")
                     if model.adventDoors > 0 { AdventShelf().dimmed(teaching) }
-                    Spacer(minLength: 0)
                     if model.isExtraUnlocked(.buddy) {
-                        BuddyHomeView(side: big ? 340 : compact ? 160 : 200)
+                        // The Buddy takes the room that is left and no more: a Giant Buddy with its gift
+                        // button is drawn a little smaller instead of pushing the buttons and the tab bar
+                        // off the screen.
+                        GeometryReader { slot in
+                            BuddyHomeView(side: big ? 340 : compact ? 160 : 200)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { buddyHeight = $0 }
+                                .scaleEffect(buddyHeight > slot.size.height && slot.size.height > 0 ? slot.size.height / buddyHeight : 1)
+                                .frame(width: slot.size.width, height: slot.size.height)
+                        }
+                        .frame(maxHeight: .infinity)
                     } else {
+                        Spacer(minLength: 0)
                         SquishyView(id: model.progress.favouriteSquishy ?? "peach-bun", rarity: .rare)
                             .frame(width: big ? 300 : 170, height: big ? 300 : 170)
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
                     if let banner = model.eventBanner {
                         // A light event from the website's config. No countdown.
                         Text(verbatim: banner).font(Theme.body(13)).foregroundStyle(Theme.plum)
@@ -43,7 +56,14 @@ struct HomeView: View {
                             .background(Capsule().fill(Theme.butter))
                             .dimmed(teaching)
                     }
-                    if model.dailyJarOpen { dailyJarButton.frame(maxWidth: 620).dimmed(teaching) }
+                    if model.dailyJarOpen || model.weeklyOpen {
+                        // One row: the Daily Jar and, once the story worlds are won, the twist of the week.
+                        HStack(spacing: 10) {
+                            if model.dailyJarOpen { dailyJarButton }
+                            if model.weeklyOpen { weeklyButton }
+                        }
+                        .frame(maxWidth: 620).dimmed(teaching)
+                    }
                     playButton(height: big ? 124 : compact ? 84 : 104).frame(maxWidth: 620).dimmed(teaching)
                     HStack(spacing: 12) {
                         collectionButton(height: big ? 104 : compact ? 76 : 88)
@@ -143,6 +163,31 @@ struct HomeView: View {
         .frame(height: HomeView.barHeight)
     }
 
+    /// Twist of the week: opens its card (theme, five boards, sticker card). Nothing counts down.
+    private var weeklyButton: some View {
+        let done = model.weeklyNext == nil
+        return Button { showWeekly = true } label: {
+            HStack(spacing: 6) {
+                Image(systemName: done ? "checkmark.circle.fill" : "sparkles").font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(done ? Theme.mint : Theme.bubblegum)
+                Text("Twist of the week").font(Theme.title(17)).lineLimit(1).minimumScaleFactor(0.5)
+                Spacer(minLength: 0)
+                Text(verbatim: "\(model.weeklyPlayed.count)/\(WeeklyTwist.boardsPerTheme)").font(Theme.body(15)).monospacedDigit()
+            }
+            .foregroundStyle(Theme.plum)
+            .padding(.horizontal, 14).frame(height: 44)
+            .background(Capsule().fill(.white))
+            .overlay(Capsule().stroke(Theme.plum.opacity(0.12), lineWidth: 2))
+        }
+        .buttonStyle(PressSquish())
+        .accessibilityIdentifier("home-weekly-twist")
+        .sheet(isPresented: $showWeekly) {
+            WeeklyTwistView { showWeekly = false }
+                .environmentObject(model)
+                .presentationDetents([.large])
+        }
+    }
+
     /// Daily Jar: one board a day. Once it is won it just says so until tomorrow; nothing counts down.
     private var dailyJarButton: some View {
         let done = model.dailyJarDone
@@ -150,7 +195,7 @@ struct HomeView: View {
             HStack(spacing: 8) {
                 Image(systemName: done ? "checkmark.circle.fill" : "sun.max.fill").font(.system(size: 17, weight: .bold))
                     .foregroundStyle(done ? Theme.mint : Theme.butter)
-                Text("Daily Jar").font(Theme.title(17))
+                Text("Daily Jar").font(Theme.title(17)).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 0)
                 if done {
                     Text("Done today").font(Theme.body(14)).opacity(0.7)
@@ -682,6 +727,8 @@ struct BuddyHomeView: View {
                     onGesture: { gesture in ask(for: gesture == .circle ? 1 : 2) }) {
             SquishRefView(ref: ref)
         }
+        // A Buddy whose shiny edition has been found sparkles.
+        .shinyGlitter(model.progress.collection.ownsShiny(ref))
         .frame(maxWidth: .infinity).frame(height: side)
         // Tricks: spin, flip and dance. Then the little growth from hearts, which never goes back.
         .rotationEffect(.degrees(spin))

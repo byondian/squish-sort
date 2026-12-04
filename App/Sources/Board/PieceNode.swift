@@ -332,6 +332,99 @@ final class PieceNode: SKNode {
         run(.sequence([.scale(to: 1.12, duration: 0.07), .scale(to: 1, duration: 0.12)]))
     }
 
+    private var morphLook: SKNode?
+
+    /// A morph piece is drawn split corner to corner: its own kind on top, the kind it turns into
+    /// below, with a small white swirl badge. `other` nil takes the split away.
+    func showMorph(other: String?) {
+        morphLook?.removeFromParent()
+        morphLook = nil
+        guard let other else { return }
+        let d = diameter
+        let look = SKNode()
+        look.zPosition = 2.5
+        let half = CGMutablePath()
+        half.move(to: CGPoint(x: -d * 0.62, y: -d * 0.62))
+        half.addLine(to: CGPoint(x: d * 0.62, y: -d * 0.62))
+        half.addLine(to: CGPoint(x: d * 0.62, y: d * 0.62))
+        half.closeSubpath()
+        let mask = SKShapeNode(path: half)
+        mask.fillColor = .white
+        mask.strokeColor = .clear
+        let crop = SKCropNode()
+        crop.maskNode = mask
+        let otherStyle = SquishyStyle.forID(other)
+        if UIImage(named: "squishy-\(other)") != nil {
+            let sprite = SKSpriteNode(texture: SKTexture(imageNamed: "squishy-\(other)"))
+            let box = SquishMask.opaqueBox(named: "squishy-\(other)")
+            let side = min(d * 1.6, d * 0.96 / max(box.width, box.height, 0.4))
+            sprite.size = CGSize(width: side, height: side)
+            sprite.position = CGPoint(x: (0.5 - box.midX) * side, y: -d * 0.48 - (0.5 - box.maxY) * side)
+            crop.addChild(sprite)
+        } else {
+            let blob = SKShapeNode(path: otherStyle.bodyPath(diameter: d))
+            blob.fillColor = otherStyle.color
+            blob.strokeColor = .plum
+            blob.lineWidth = max(1.5, d * 0.04)
+            crop.addChild(blob)
+        }
+        look.addChild(crop)
+        let seamPath = CGMutablePath()
+        seamPath.move(to: CGPoint(x: -d * 0.36, y: -d * 0.36))
+        seamPath.addLine(to: CGPoint(x: d * 0.36, y: d * 0.36))
+        let seam = SKShapeNode(path: seamPath)
+        seam.strokeColor = .white
+        seam.lineWidth = max(2, d * 0.05)
+        seam.lineCap = .round
+        look.addChild(seam)
+        // The swirl badge, bottom left.
+        let badge = SKShapeNode(circleOfRadius: d * 0.15)
+        badge.fillColor = .white
+        badge.strokeColor = .plum
+        badge.lineWidth = max(1.5, d * 0.03)
+        badge.position = CGPoint(x: -d * 0.3, y: -d * 0.3)
+        let spiral = CGMutablePath()
+        for n in 0...40 {
+            let t = CGFloat(n) / 40
+            let angle = t * 3.2 * .pi
+            let r = d * 0.105 * t
+            let point = CGPoint(x: cos(angle) * r, y: sin(angle) * r)
+            if n == 0 { spiral.move(to: point) } else { spiral.addLine(to: point) }
+        }
+        let swirl = SKShapeNode(path: spiral)
+        swirl.strokeColor = otherStyle.color
+        swirl.lineWidth = max(1.5, d * 0.035)
+        swirl.lineCap = .round
+        swirl.fillColor = .clear
+        badge.addChild(swirl)
+        if !UIAccessibility.isReduceMotionEnabled {
+            swirl.run(.repeatForever(.rotate(byAngle: -2 * CGFloat.pi, duration: 4)))
+        }
+        look.addChild(badge)
+        content.addChild(look)
+        morphLook = look
+    }
+
+    /// A morph piece flips: this node squashes flat and goes; `next`, the piece in its new kind, pops up in its place.
+    func morph(into next: PieceNode, calm: Bool) {
+        next.position = position
+        next.zPosition = zPosition
+        if calm {
+            next.alpha = 0
+            next.run(.fadeIn(withDuration: 0.25))
+            run(.sequence([.fadeOut(withDuration: 0.25), .removeFromParent()]))
+            return
+        }
+        next.setScale(0.2)
+        next.alpha = 0
+        next.run(.sequence([
+            .wait(forDuration: 0.1),
+            .group([.fadeIn(withDuration: 0.05), .scale(to: 1.18, duration: 0.12)]),
+            .scale(to: 1, duration: 0.1),
+        ]))
+        run(.sequence([.scaleX(to: 1.3, y: 0.25, duration: 0.1), .removeFromParent()]))
+    }
+
     func apply(_ piece: Piece) {
         let wasHidden = !question.isHidden
         question.isHidden = !piece.hidden
@@ -486,6 +579,8 @@ final class JarNode: SKNode {
         case "starlight": return String(localized: "Encore!")
         case "bubblebath": return String(localized: "Splash!")
         case "junglejam": return String(localized: "Wild!")
+        case "spacestation": return String(localized: "Lift-off!")
+        case "morphlab": return String(localized: "Eureka!")
         case "christmas": return String(localized: "Ho ho!")
         default: return String(localized: "Sorted!")
         }
@@ -782,6 +877,202 @@ final class VineNode: SKNode {
         fall.timingMode = .easeIn
         tag.run(fall)
         run(.sequence([.wait(forDuration: 0.45), .removeFromParent()]))
+    }
+}
+
+/// The padlock on a key jar: a bar across the jar's mouth and a padlock whose body is the colour of
+/// the key squishy, with that squishy's picture on it. Drawn about the jar's centre.
+final class LockNode: SKNode {
+    private let shackle: SKShapeNode
+    private let padlock = SKNode()
+    private let bar: SKShapeNode
+
+    init(size: CGSize, keyID: String) {
+        let w = size.width, h = size.height
+        let side = min(w * 0.62, 46)
+        let arc = CGMutablePath()
+        arc.move(to: CGPoint(x: -side * 0.26, y: side * 0.3))
+        arc.addLine(to: CGPoint(x: -side * 0.26, y: side * 0.56))
+        arc.addArc(center: CGPoint(x: 0, y: side * 0.56), radius: side * 0.26, startAngle: .pi, endAngle: 0, clockwise: true)
+        arc.addLine(to: CGPoint(x: side * 0.26, y: side * 0.3))
+        shackle = SKShapeNode(path: arc)
+        bar = SKShapeNode(rect: CGRect(x: -w / 2 - 4, y: -4, width: w + 8, height: 8), cornerRadius: 4)
+        super.init()
+        let style = SquishyStyle.forID(keyID)
+        bar.fillColor = UIColor(hex: 0xC9B8E8)
+        bar.strokeColor = .plum
+        bar.lineWidth = 2
+        bar.position = CGPoint(x: 0, y: h / 2 - 2)
+        addChild(bar)
+        shackle.strokeColor = .plum
+        shackle.lineWidth = max(4, side * 0.13)
+        shackle.lineCap = .round
+        shackle.fillColor = .clear
+        padlock.addChild(shackle)
+        let body = SKShapeNode(rect: CGRect(x: -side / 2, y: -side * 0.42, width: side, height: side * 0.84), cornerRadius: side * 0.2)
+        body.fillColor = style.color
+        body.strokeColor = .plum
+        body.lineWidth = 2.5
+        padlock.addChild(body)
+        if UIImage(named: "squishy-\(keyID)") != nil {
+            let face = SKSpriteNode(texture: SKTexture(imageNamed: "squishy-\(keyID)"))
+            face.size = CGSize(width: side * 0.74, height: side * 0.74)
+            face.zPosition = 1
+            // A white disc behind it, so the squishy reads on a body of its own colour.
+            let disc = SKShapeNode(circleOfRadius: side * 0.36)
+            disc.fillColor = UIColor.white.withAlphaComponent(0.85)
+            disc.strokeColor = .clear
+            padlock.addChild(disc)
+            padlock.addChild(face)
+        } else {
+            let dot = SKShapeNode(path: style.bodyPath(diameter: side * 0.5))
+            dot.fillColor = .white
+            dot.strokeColor = .plum
+            dot.lineWidth = 1.5
+            padlock.addChild(dot)
+        }
+        padlock.position = CGPoint(x: 0, y: h / 2 - 2)
+        addChild(padlock)
+        isAccessibilityElement = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// A tap on a locked jar: the padlock rattles and holds.
+    func rattle() {
+        padlock.removeAction(forKey: "rattle")
+        padlock.zRotation = 0
+        padlock.run(.sequence([
+            .rotate(toAngle: 0.22, duration: 0.05), .rotate(toAngle: -0.22, duration: 0.08),
+            .rotate(toAngle: 0.1, duration: 0.06), .rotate(toAngle: 0, duration: 0.05),
+        ]), withKey: "rattle")
+    }
+
+    /// Open: the padlock squishes, the shackle pops up, and it all drops away. With Reduce Motion it fades.
+    func open(calm: Bool) {
+        if calm {
+            run(.sequence([.fadeOut(withDuration: 0.4), .removeFromParent()]))
+            return
+        }
+        shackle.run(.moveBy(x: 0, y: 9, duration: 0.12))
+        padlock.run(.sequence([
+            .scaleX(to: 1.25, y: 0.75, duration: 0.09), .scaleX(to: 0.92, y: 1.12, duration: 0.1), .scale(to: 1, duration: 0.08),
+            .wait(forDuration: 0.12),
+            .group([.moveBy(x: 0, y: -40, duration: 0.35), .rotate(byAngle: 0.8, duration: 0.35), .fadeOut(withDuration: 0.35)]),
+        ]))
+        bar.run(.sequence([.wait(forDuration: 0.3), .group([.scaleX(to: 0.1, duration: 0.2), .fadeOut(withDuration: 0.2)])]))
+        run(.sequence([.wait(forDuration: 0.8), .removeFromParent()]))
+    }
+}
+
+/// The zero gravity ring of a Space Station spin jar: a tilted hoop round the jar with a little moon
+/// going round it, and a round button under the jar. A tap on the button turns the jar upside down.
+final class SpinRingNode: SKNode {
+    enum State { case ready, resting, gone }
+
+    private let hoop = SKNode()
+    private let button = SKNode()
+    private let arrow = SKLabelNode(text: "↻")
+    /// Where the button's middle is, measured from the jar's middle.
+    let buttonOffset: CGPoint
+    /// How far from the button's middle a tap still counts.
+    let reach: CGFloat
+    private(set) var state = State.ready
+
+    init(size: CGSize, piece: CGFloat, calm: Bool) {
+        let w = size.width, h = size.height
+        let radius = max(11, min(piece * 0.3, 24))
+        buttonOffset = CGPoint(x: 0, y: -h / 2 - radius * 0.15)
+        reach = max(radius * 1.45, 22)
+        super.init()
+        let glow = UIColor(hex: 0x7CE8FF)
+        // The hoop is an ellipse seen from a little above: the far half is faint, the near half bright.
+        let rx = w * 0.66, squash: CGFloat = 0.3
+        let flat = CGAffineTransform(scaleX: 1, y: squash)
+        let far = CGMutablePath()
+        far.addArc(center: .zero, radius: rx, startAngle: 0, endAngle: .pi, clockwise: false, transform: flat)
+        let near = CGMutablePath()
+        near.addArc(center: .zero, radius: rx, startAngle: .pi, endAngle: .pi * 2, clockwise: false, transform: flat)
+        for (path, alpha, width) in [(far, CGFloat(0.35), CGFloat(2)), (near, CGFloat(0.95), CGFloat(3.5))] {
+            let line = SKShapeNode(path: path)
+            line.strokeColor = glow.withAlphaComponent(alpha)
+            line.lineWidth = width
+            line.lineCap = .round
+            line.fillColor = .clear
+            line.glowWidth = alpha > 0.5 ? 1.5 : 0
+            hoop.addChild(line)
+        }
+        let moon = SKShapeNode(circleOfRadius: max(3, piece * 0.07))
+        moon.fillColor = UIColor(hex: 0xFFF4D6)
+        moon.strokeColor = glow
+        moon.lineWidth = 1.5
+        moon.position = CGPoint(x: -rx, y: 0)
+        hoop.addChild(moon)
+        if !calm {
+            let orbit = CGMutablePath()
+            orbit.addEllipse(in: CGRect(x: -rx, y: -rx * squash, width: rx * 2, height: rx * 2 * squash))
+            moon.run(.repeatForever(.follow(orbit, asOffset: false, orientToPath: false, duration: 5)))
+        }
+        hoop.position = CGPoint(x: 0, y: -h * 0.2)
+        addChild(hoop)
+
+        let disc = SKShapeNode(circleOfRadius: radius)
+        disc.fillColor = UIColor(hex: 0xFFD86B)
+        disc.strokeColor = .plum
+        disc.lineWidth = 2.5
+        button.addChild(disc)
+        arrow.fontName = "AvenirNext-Heavy"
+        arrow.fontSize = radius * 1.5
+        arrow.fontColor = .plum
+        arrow.verticalAlignmentMode = .center
+        arrow.horizontalAlignmentMode = .center
+        arrow.zPosition = 1
+        button.addChild(arrow)
+        button.position = buttonOffset
+        button.zPosition = 2
+        addChild(button)
+        isAccessibilityElement = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Ready: the jar can turn. Resting: a turn would change nothing right now. Gone: the jar is finished.
+    func set(_ next: State, animated: Bool) {
+        guard next != state else { return }
+        state = next
+        let (ring, knob): (CGFloat, CGFloat) = next == .ready ? (1, 1) : next == .resting ? (0.55, 0.4) : (0, 0)
+        hoop.removeAction(forKey: "state")
+        button.removeAction(forKey: "state")
+        guard animated else {
+            hoop.alpha = ring
+            button.alpha = knob
+            return
+        }
+        hoop.run(.fadeAlpha(to: ring, duration: 0.25), withKey: "state")
+        button.run(.fadeAlpha(to: knob, duration: 0.25), withKey: "state")
+    }
+
+    /// The jar turns: the arrow goes round once and the button gives under the finger.
+    func turn(duration: Double, calm: Bool) {
+        button.removeAction(forKey: "press")
+        button.setScale(1)
+        button.run(.sequence([.scale(to: 0.82, duration: 0.06), .scale(to: 1.1, duration: 0.1), .scale(to: 1, duration: 0.08)]), withKey: "press")
+        guard !calm else { return }
+        arrow.removeAction(forKey: "turn")
+        arrow.zRotation = 0
+        let round = SKAction.rotate(byAngle: -.pi * 2, duration: duration)
+        round.timingMode = .easeInEaseOut
+        arrow.run(.sequence([round, .rotate(toAngle: 0, duration: 0)]), withKey: "turn")
+    }
+
+    /// A tap when the jar cannot turn: the button shakes its head.
+    func refuse() {
+        button.removeAction(forKey: "press")
+        button.setScale(1)
+        let x = buttonOffset.x
+        button.run(.sequence([
+            .moveTo(x: x - 4, duration: 0.05), .moveTo(x: x + 4, duration: 0.07), .moveTo(x: x - 2, duration: 0.05), .moveTo(x: x, duration: 0.05),
+        ]), withKey: "press")
     }
 }
 

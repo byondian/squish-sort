@@ -41,6 +41,13 @@ final class LevelController: ObservableObject {
     @Published private(set) var bossMood = 0
     /// Shuffles used on this try: the first is free, the rest cost coins.
     @Published private(set) var shufflesUsed = 0
+    /// The pieces were shuffled or shaken up on this try, so the move count no longer measures the board.
+    private(set) var reshuffled = false
+    /// A gold fourth star: the fewest moves there are, with no extra jar and no shuffle.
+    var earnsGold: Bool { !reshuffled && session.moveCount <= session.par && session.extraJarsAdded == 0 }
+    /// A hint was shown or a magic move was played on this try. Hints and magic moves can be had for
+    /// coins, so a try that used one never decides a capsule: no shiny capsule for it.
+    private(set) var helped = false
     /// The one opt-in video shuffle of this try has been used (offered on the stuck screen only).
     @Published private(set) var videoShuffleUsed = false
     /// A paid shuffle was tapped without enough coins.
@@ -123,6 +130,16 @@ final class LevelController: ObservableObject {
             model?.sounds.play("vine_snap")
             model?.haptics.star()
         }
+        scene.onLockOpen = { [weak model] in
+            model?.sounds.play("unlock_new", volume: 0.8)
+            model?.haptics.star()
+        }
+        scene.onMorph = { [weak model] in model?.sounds.play("squeeze_out", volume: 0.7) }
+        scene.onSpin = { [weak self, weak model] in
+            model?.sounds.play("spin", or: "hop")
+            model?.haptics.land()
+            self?.landed()
+        }
         let bubbles = level.look == "bubblebath"
         scene.onReject = { [weak model] in
             model?.haptics.reject()
@@ -145,6 +162,14 @@ final class LevelController: ObservableObject {
             self?.shakeUpIfDue()
         }
         shakeAt = model.shakeUpMove(index: index)
+        // The first board of a Keep Squishing block says which block this is.
+        if level.file.world == LevelCatalog.endless, level.file.index % 10 == 1, model.progress.stars[level.id] == nil,
+           !model.playingDaily {
+            let name = String(localized: String.LocalizationValue(AppModel.blockEnglish(LevelCatalog.endlessBlock(index: level.file.index))))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak model] in
+                model?.toast = String(localized: "Next up: \(name)")
+            }
+        }
         // The very first board opens mid-move: one squishy already lifted and a
         // hand on the jar it belongs in, so the first tap finishes a jar.
         if index == 0, model.progress.stars.isEmpty, let first = level.solution.first {
@@ -174,7 +199,8 @@ final class LevelController: ObservableObject {
     }
 
     private func play(_ move: Move) -> (MoveResult, Board)? {
-        let ontoMatch = session.board.jars.indices.contains(move.destination) && !session.board.jars[move.destination].isEmpty
+        // Turning a jar over lands on nothing.
+        let ontoMatch = !move.isSpin && session.board.jars.indices.contains(move.destination) && !session.board.jars[move.destination].isEmpty
         let free = feverLeft > 0
         let before = feverLeft
         // A magic move is only used up (or paid for) when it really lands.
@@ -257,7 +283,7 @@ final class LevelController: ObservableObject {
         guard !thinking, !shaking, outcome == nil else { return }
         let board = session.board
         Task {
-            let found = await Task.detached(priority: .userInitiated) { Solver.hint(board) }.value
+            let found = await Task.detached(priority: .userInitiated) { [level = self.level] in level.hint(for: board) }.value
             guard board == session.board, outcome == nil, case .move(let move) = found else { return }
             scene.showHint(move)
         }
@@ -403,6 +429,7 @@ final class LevelController: ObservableObject {
     private func shake(word: String, keepsStarLimit: Bool, kindest: Bool = false, then: @escaping (Bool) -> Void) {
         guard let model else { return }
         shaking = true
+        reshuffled = true
         magicPending = nil
         chain.end()
         feverLeft = 0
@@ -480,7 +507,7 @@ final class LevelController: ObservableObject {
             model.haptics.win()
             model.sounds.play(level.file.beat == .boss ? "win_boss" : "win")
             model.won(index: index, moves: session.moveCount, stars: stars, attempts: attempts, playSeconds: seconds,
-                      pot: pot.coins)
+                      pot: pot.coins, gold: earnsGold, unaided: !helped)
         case .stuck:
             // Now and then a free magic shuffle steps in: the pieces land in the kindest layout found,
             // and the try carries on. It is not counted as a fail.
@@ -552,7 +579,7 @@ final class LevelController: ObservableObject {
         thinking = true
         let board = session.board
         Task {
-            let move = await Task.detached(priority: .userInitiated) { Solver.hint(board) }.value
+            let move = await Task.detached(priority: .userInitiated) { [level = self.level] in level.hint(for: board) }.value
             thinking = false
             guard let model, board == session.board, outcome == nil else { return }
             guard case .move(let move) = move else {
@@ -578,7 +605,7 @@ final class LevelController: ObservableObject {
         thinking = true
         let board = session.board
         Task {
-            let found = await Task.detached(priority: .userInitiated) { Solver.hint(board) }.value
+            let found = await Task.detached(priority: .userInitiated) { [level = self.level] in level.hint(for: board) }.value
             thinking = false
             guard board == session.board, outcome == nil else { return }
             guard case .move(let move) = found else {
@@ -586,12 +613,13 @@ final class LevelController: ObservableObject {
                 return
             }
             magicPending = (move, paid)
-            if !scene.playForPlayer(move) { magicPending = nil }
+            if scene.playForPlayer(move) { helped = true } else { magicPending = nil }
         }
     }
 
     private func showHint() {
         guard let found = foundHint, found.board == session.board else { return }
+        helped = true
         scene.showHint(found.move)
     }
 
@@ -612,6 +640,8 @@ final class LevelController: ObservableObject {
         videoShuffleUsed = false
         bossMood = 0
         shufflesUsed = 0
+        reshuffled = false
+        helped = false
         luckyUsed = false
         rescueUsed = false
         magicPending = nil
@@ -749,6 +779,7 @@ struct LevelView: View {
                             summary: model.lastWin,
                             moves: controller.session.moveCount,
                             perfect: controller.session.moveCount <= controller.session.par,
+                            gold: controller.earnsGold && !model.lastWin.dailyJar,
                             threeStarMoves: Stars.moveLimit(forStars: 3, par: controller.session.par, slack: controller.starSlack),
                             // Not while good news is waiting behind the win card: that is told first.
                             retry: controller.index < 2 || !model.news.isEmpty || model.lastWin.dailyJar ? nil : { controller.retry() },
@@ -917,10 +948,17 @@ struct LevelView: View {
                             Capsule().fill(Color.white.opacity(0.35)).frame(height: 8).padding(.horizontal, 10).padding(.top, 3)
                         }
                     }
-                Text(model.playingDaily ? LocalizedStringKey("One a day")
-                     : controller.level.file.world == "christmas" ? AppModel.christmasWorldName : AppModel.worldName(controller.level.file.world))
+                Text(model.playingDaily && model.playingWeekly == nil ? LocalizedStringKey("One a day")
+                     : controller.level.file.world == "christmas" ? AppModel.christmasWorldName
+                     : AppModel.placeName(world: controller.level.file.world, index: controller.level.file.index))
                     .font(Theme.body(13)).foregroundStyle(darkRoom ? Color.white.opacity(0.9) : Theme.plum.opacity(0.75))
-                if controller.level.file.beat == .bonus {
+                if LevelCatalog.isExpert(world: controller.level.file.world, index: controller.level.file.index) {
+                    // Keep Squishing's fifth and tenth boards: the real test of a block.
+                    Text("EXPERT").font(Theme.body(13)).foregroundStyle(.white)
+                        .padding(.horizontal, 8).padding(.vertical, 1)
+                        .background(Capsule().fill(Theme.grape))
+                        .accessibilityIdentifier("level-expert")
+                } else if controller.level.file.beat == .bonus {
                     // Coin Rush: every finished jar throws double coins the first time through.
                     Text("BONUS x2").font(Theme.body(13)).foregroundStyle(Theme.plum)
                         .padding(.horizontal, 8).padding(.vertical, 1)
@@ -1108,6 +1146,17 @@ struct LevelView: View {
                         .accessibilityIdentifier("jar-\(j)")
                 }
             }
+            if controller.scene.board.hasSpins {
+                HStack(spacing: 2) {
+                    ForEach(controller.scene.board.spinJars, id: \.self) { j in
+                        Button("spin-\(j)") { controller.scene.tapSpin(j) }
+                            .font(.system(size: 6))
+                            .frame(width: 28, height: 14)
+                            .background(Color.white)
+                            .accessibilityIdentifier("spin-\(j)")
+                    }
+                }
+            }
             if controller.scene.board.floats {
                 HStack(spacing: 2) {
                     ForEach(0..<controller.scene.board.jarCount, id: \.self) { j in
@@ -1221,6 +1270,8 @@ struct WinCard: View {
     var moves: Int?
     /// Won in the fewest moves possible.
     var perfect = false
+    /// Won in the fewest moves there are, with no extra jar: a gold fourth star.
+    var gold = false
     /// The most moves that still earn three stars, for the line under a win with fewer.
     var threeStarMoves: Int?
     /// "Go for 3 stars": play the level again. Nil where it isn't offered.
@@ -1242,7 +1293,7 @@ struct WinCard: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Text(summary.dailyJar ? LocalizedStringKey("Daily Jar done!") : showpiece ? LocalizedStringKey("Genius!") : LocalizedStringKey("Sorted!")).font(Theme.title(34)).foregroundStyle(Theme.plum)
+            Text(summary.weeklyTwist ? LocalizedStringKey("Twist board done!") : summary.dailyJar ? LocalizedStringKey("Daily Jar done!") : showpiece ? LocalizedStringKey("Genius!") : LocalizedStringKey("Sorted!")).font(Theme.title(34)).foregroundStyle(Theme.plum)
             HStack(spacing: 10) {
                 ForEach(0..<3) { i in
                     Image(systemName: i < shown ? "star.fill" : "star")
@@ -1252,7 +1303,14 @@ struct WinCard: View {
                         .rotationEffect(.degrees(i < shown ? 0 : -25))
                 }
             }
-            if perfect && shown >= 3 {
+            if gold && shown >= 3 {
+                Label { Text("Gold star! The fewest moves there are.") } icon: { Image(systemName: "star.circle.fill") }
+                    .font(Theme.title(17)).foregroundStyle(Theme.plum)
+                    .padding(.horizontal, 14).padding(.vertical, 5)
+                    .background(Capsule().fill(RarityLook.gold))
+                    .transition(.scale(scale: 2.2).combined(with: .opacity))
+                    .accessibilityIdentifier("win-gold")
+            } else if perfect && shown >= 3 {
                 Text("Perfect!").font(Theme.title(20)).foregroundStyle(.white)
                     .padding(.horizontal, 14).padding(.vertical, 4)
                     .background(Capsule().fill(Theme.bubblegum))

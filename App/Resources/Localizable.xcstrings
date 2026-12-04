@@ -92,6 +92,28 @@
         }
       }
     },
+    "%lld coins for your milestone shelf.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイルストーンだなに%lldコイン。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마일스톤 선반 보상으로 코인 %lld개."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "里程碑架獎勵：%lld 金幣。"
+          }
+        }
+      }
+    },
     "%lld coins, %lld hints and the Golden Hour board. It is in the shop whenever you like.": {
       "localizations": {
         "ja": {
@@ -290,24 +312,24 @@
         }
       }
     },
-    "%lld more levels. Opens after Jungle Jam.": {
+    "%lld more levels. Opens after Morph Lab.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あと%lldレベル。ジャングルジャムのあとにひらくよ。"
+            "value": "あと%lldレベル。へんしんラボのあとにひらくよ。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "레벨 %lld개 더. 정글 잼 다음에 열려요."
+            "value": "레벨 %lld개 더. 변신 연구소 다음에 열려요."
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "還有 %lld 關。完成叢林果醬後開放。"
+            "value": "還有 %lld 關。完成變身實驗室後開放。"
           }
         }
       }
@@ -805,6 +827,28 @@
         }
       }
     },
+    "A bit of everything!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぜんぶ ちょっとずつ！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이것저것 다 나와요!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "什麼都來一點！"
+          }
+        }
+      }
+    },
     "A bubble seals its jar. Dig under it until it meets its twin or the bottom. Pop!": {
       "localizations": {
         "ja": {
@@ -871,6 +915,50 @@
         }
       }
     },
+    "A morph squishy! Every time you pour it, it flips to its other look.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "へんしんスクイーズ！うつすたびに、もうひとつのすがたに変わるよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변신 스퀴시! 옮길 때마다 다른 모습으로 바뀌어요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變身捏捏！每移動一次，就會變成另一個樣子。"
+          }
+        }
+      }
+    },
+    "A spin jar! Tap its button and the jar turns upside down.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "くるりんジャー！ボタンをタップすると、さかさまになるよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빙글 병! 버튼을 누르면 병이 거꾸로 뒤집혀요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旋轉罐！點一下按鈕，罐子就會上下顛倒。"
+          }
+        }
+      }
+    },
     "A new world is open!": {
       "localizations": {
         "ja": {
@@ -889,6 +977,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "新世界開放了！"
+          }
+        }
+      }
+    },
+    "A prize for your milestone shelf. Your Buddy is wearing it now, and you can only get it here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイルストーンだなのごほうびです。バディがもう身につけています。ここでしか手に入りません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마일스톤 선반에 놓을 상이에요. 버디가 벌써 착용했어요. 여기서만 받을 수 있어요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是里程碑架上的獎品。夥伴已經戴上了，而且只有這裡拿得到。"
           }
         }
       }
@@ -999,6 +1109,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部普通"
+          }
+        }
+      }
+    },
+    "All five done! A new twist is on its way.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5つぜんぶクリア！つぎのひねりが もうすぐ来るよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다섯 개 모두 완료! 새 트위스트가 곧 와요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五關全部完成！新玩法快來了。"
           }
         }
       }
@@ -1355,6 +1487,28 @@
         }
       }
     },
+    "Big jars! These hold 5 squishies.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビッグジャー！5こ入るよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "왕병! 5개가 들어가요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大罐子！可以裝 5 個。"
+          }
+        }
+      }
+    },
     "Big show after the last level!": {
       "localizations": {
         "ja": {
@@ -1619,6 +1773,28 @@
         }
       }
     },
+    "Bubble Bash": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バブルパーティー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버블 파티"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "泡泡派對"
+          }
+        }
+      }
+    },
     "Bubble Bath": {
       "localizations": {
         "ja": {
@@ -1769,6 +1945,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "我可以當你的夥伴嗎？"
+          }
+        }
+      }
+    },
+    "Candy Jungle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンディジャングル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캔디 정글"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "糖果叢林"
           }
         }
       }
@@ -2609,6 +2807,28 @@
         }
       }
     },
+    "Duet Disco": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デュエットディスコ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "듀엣 디스코"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二重唱迪斯可"
+          }
+        }
+      }
+    },
     "Duet! They move together. Land the bottom one on its own kind and they let go.": {
       "localizations": {
         "ja": {
@@ -2649,6 +2869,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@的捏捏樂全部找到了"
+          }
+        }
+      }
+    },
+    "EXPERT": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エキスパート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "엑스퍼트"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高手關"
           }
         }
       }
@@ -2741,6 +2983,28 @@
         }
       }
     },
+    "Encore Curtain": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アンコールカーテン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앙코르 커튼"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安可謝幕"
+          }
+        }
+      }
+    },
     "Encore!": {
       "localizations": {
         "ja": {
@@ -2759,6 +3023,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "安可！"
+          }
+        }
+      }
+    },
+    "Eureka!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ひらめいた！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유레카!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有了！"
           }
         }
       }
@@ -2825,6 +3111,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "集滿這個世界的所有星星！你贏得了黃金扭蛋。"
+          }
+        }
+      }
+    },
+    "Every twist comes back soon. Boards you won stay won.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どのひねりも またすぐ戻ってくるよ。クリアしたボードは そのまま。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 트위스트는 곧 다시 돌아와요. 깬 보드는 그대로 남아요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每種玩法很快都會回來。破過的關卡會一直保留。"
           }
         }
       }
@@ -3225,6 +3533,28 @@
         }
       }
     },
+    "Frosty Bubbles": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ひんやりバブル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "꽁꽁 거품"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冰凍泡泡"
+          }
+        }
+      }
+    },
     "Frozen! Moves next to it melt the ice.": {
       "localizations": {
         "ja": {
@@ -3467,6 +3797,28 @@
         }
       }
     },
+    "Gold star! The fewest moves there are.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゴールドスター！さいしょう手数でクリア"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "골드 스타! 가장 적은 횟수로 성공"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金星！用最少步數完成"
+          }
+        }
+      }
+    },
     "Golden Hour": {
       "localizations": {
         "ja": {
@@ -3529,6 +3881,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "烘焙大賽"
+          }
+        }
+      }
+    },
+    "Grand Mix": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ごちゃまぜミックス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "왕창 믹스"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大混搭"
           }
         }
       }
@@ -3995,6 +4369,50 @@
         }
       }
     },
+    "It is on your sticker card, and your Buddy is wearing its prize. You can only get it here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シールカードにはったよ。バディは ごほうびを身につけているよ。ここでしか もらえないよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스티커 카드에 붙였어요. 버디가 선물을 쓰고 있어요. 여기서만 받을 수 있어요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已經貼在貼紙卡上，夥伴也戴上獎品了。只有這裡才拿得到。"
+          }
+        }
+      }
+    },
+    "It is on your sticker card.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シールカードにはったよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스티커 카드에 붙였어요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已經貼在貼紙卡上。"
+          }
+        }
+      }
+    },
     "It learned a trick!": {
       "localizations": {
         "ja": {
@@ -4079,6 +4497,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "果凍"
+          }
+        }
+      }
+    },
+    "Jungle Bubbles": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ジャングルバブル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정글 버블"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "叢林泡泡"
           }
         }
       }
@@ -4215,6 +4655,28 @@
         }
       }
     },
+    "Launch Night": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローンチ・ナイト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "발사의 밤"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升空之夜"
+          }
+        }
+      }
+    },
     "Let's go!": {
       "localizations": {
         "ja": {
@@ -4325,6 +4787,28 @@
         }
       }
     },
+    "Lift-off!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はっしゃ！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "발사!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升空！"
+          }
+        }
+      }
+    },
     "Like playing without breaks? Remove Ads is in the shop.": {
       "localizations": {
         "ja": {
@@ -4343,6 +4827,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "想不中斷地玩嗎？「移除廣告」就在商店裡。"
+          }
+        }
+      }
+    },
+    "Locked! Finish a jar of the squishy on the padlock to open it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック中！カギにかいてある子のビンをそろえると開くよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠겼어요! 자물쇠에 그려진 친구의 병을 완성하면 열려요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖住了！完成鎖頭上那個的罐子就能打開。"
           }
         }
       }
@@ -4633,6 +5139,28 @@
         }
       }
     },
+    "Mega Jar Party": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビッグジャーパーティー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "왕병 파티"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大罐派對"
+          }
+        }
+      }
+    },
     "Midnight Toy Parade": {
       "localizations": {
         "ja": {
@@ -4651,6 +5179,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "午夜玩具遊行"
+          }
+        }
+      }
+    },
+    "Milestone shelf %lld/%lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイルストーンだな %1$lld/%2$lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마일스톤 선반 %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "里程碑架 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Milestone: level %lld!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイルストーン：レベル%lld！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마일스톤: 레벨 %lld!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "里程碑：第 %lld 關！"
           }
         }
       }
@@ -4805,6 +5377,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "每完成一個世界，就會解鎖更多零件。"
+          }
+        }
+      }
+    },
+    "Morph Lab": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "へんしんラボ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변신 연구소"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變身實驗室"
+          }
+        }
+      }
+    },
+    "Morph Lab complete!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "へんしんラボ クリア！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변신 연구소 완료!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變身實驗室完成！"
+          }
+        }
+      }
+    },
+    "Morph Mayhem": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "へんしんパニック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변신 대소동"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變身大騷動"
           }
         }
       }
@@ -5289,6 +5927,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一個把戲"
+          }
+        }
+      }
+    },
+    "Next up: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つぎは：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음은: %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接下來：%@"
           }
         }
       }
@@ -5971,6 +6631,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "遊戲墊"
+          }
+        }
+      }
+    },
+    "Play board %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボード%lldであそぶ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld번 보드 하기"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩第 %lld 關"
           }
         }
       }
@@ -6745,6 +7427,72 @@
         }
       }
     },
+    "Shiny": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シャイニー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샤이니"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閃亮"
+          }
+        }
+      }
+    },
+    "Shiny %lld/%lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シャイニー %1$lld/%2$lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샤이니 %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閃亮 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Shiny editions come from Keep Squishing capsules once a world has no rare or ultra-rare left to find. They are earned by playing and are never sold.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シャイニーは、そのワールドのレアとウルトラレアをぜんぶ見つけたあと、「ずっとスクイーズ」のカプセルから出ます。プレイでもらえるもので、販売はしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샤이니는 그 월드의 레어와 울트라 레어를 모두 찾은 뒤 '계속 말랑말랑' 캡슐에서 나와요. 플레이로만 얻을 수 있고 판매하지 않아요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當一個世界的稀有和超稀有都找齊後，「一直捏捏」的扭蛋就會出現閃亮版。閃亮版只能靠遊玩獲得，絕不販售。"
+          }
+        }
+      }
+    },
     "Shop": {
       "localizations": {
         "ja": {
@@ -6789,6 +7537,28 @@
         }
       }
     },
+    "Show all": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぜんぶ見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 보기"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示全部"
+          }
+        }
+      }
+    },
     "Show me!": {
       "localizations": {
         "ja": {
@@ -6807,6 +7577,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "示範給我看！"
+          }
+        }
+      }
+    },
+    "Show only shiny": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シャイニーだけ見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샤이니만 보기"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只看閃亮"
           }
         }
       }
@@ -7137,6 +7929,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "音效"
+          }
+        }
+      }
+    },
+    "Space Locks": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロックオン宇宙"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 해제 우주"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太空解鎖"
+          }
+        }
+      }
+    },
+    "Space Station": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スペースステーション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "우주 정거장"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太空站"
+          }
+        }
+      }
+    },
+    "Space Station complete!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スペースステーション クリア！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "우주 정거장 완료!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太空站完成！"
           }
         }
       }
@@ -7625,6 +8483,28 @@
         }
       }
     },
+    "Starlight Splash": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スターライトスプラッシュ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스타라이트 스플래시"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "星光水花"
+          }
+        }
+      }
+    },
     "Starlight Stage": {
       "localizations": {
         "ja": {
@@ -7687,6 +8567,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "新手禮包"
+          }
+        }
+      }
+    },
+    "Sticker card %lld/%lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シールカード %1$lld/%2$lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스티커 카드 %1$lld/%2$lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼紙卡 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Sticker won!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シールゲット！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스티커 획득!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拿到貼紙了！"
+          }
+        }
+      }
+    },
+    "Sticky Sweets": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ねばねばスイーツ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끈적끈적 과자"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黏黏甜點"
           }
         }
       }
@@ -8109,6 +9055,28 @@
         }
       }
     },
+    "The Big Experiment": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "だいじっけん"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대실험"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大實驗"
+          }
+        }
+      }
+    },
     "The golden capsule for filling a world's star jar always holds an ultra-rare.": {
       "localizations": {
         "ja": {
@@ -8215,6 +9183,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "迷你"
+          }
+        }
+      }
+    },
+    "Toy Box Freeze": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カチコチおもちゃ箱"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "꽁꽁 장난감 상자"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冰凍玩具箱"
           }
         }
       }
@@ -8545,6 +9535,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉溫和模式"
+          }
+        }
+      }
+    },
+    "Twist board done!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ひねりボード クリア！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "트위스트 보드 완료!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新玩法過關！"
+          }
+        }
+      }
+    },
+    "Twist of the week": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今週のひねり"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 주 트위스트"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週新玩法"
           }
         }
       }
@@ -9055,6 +10089,50 @@
         }
       }
     },
+    "Win all 5 boards for the sticker and a prize your Buddy can wear.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5つぜんぶクリアで シールと バディが身につけられるごほうび。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보드 5개를 모두 깨면 스티커와 버디가 쓸 수 있는 선물을 받아요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五關全破就能拿到貼紙，還有夥伴可以戴的獎品。"
+          }
+        }
+      }
+    },
+    "Win every 10th level for a Buddy prize you can only get here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10レベルごとに、ここだけのバディのごほうびがもらえます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10레벨마다 여기서만 받을 수 있는 버디 상을 받아요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每過 10 關，就能拿到只有這裡才有的夥伴獎品。"
+          }
+        }
+      }
+    },
     "Win levels to earn coins too: %lld a win, %lld with three stars.": {
       "localizations": {
         "ja": {
@@ -9385,6 +10463,28 @@
         }
       }
     },
+    "You have this sticker. All 5 boards this week give %lld more coins.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このシールは もう持っているよ。今週5つぜんぶクリアで さらに%lldコイン。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 스티커는 이미 있어요. 이번 주 보드 5개를 모두 깨면 %lld코인을 더 받아요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已經有這張貼紙了。本週五關全破再送 %lld 金幣。"
+          }
+        }
+      }
+    },
     "You out-sorted the boss. On to the next jars!": {
       "localizations": {
         "ja": {
@@ -9447,6 +10547,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "你整理好所有罐子了。叢林果醬開放了！"
+          }
+        }
+      }
+    },
+    "You sorted every jar. Morph Lab is open!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぜんぶのビンをそろえたよ。へんしんラボがオープン！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 병을 정리했어. 변신 연구소가 열렸어!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你整理好所有罐子了。變身實驗室開放了！"
+          }
+        }
+      }
+    },
+    "You sorted every jar. Space Station is open!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぜんぶのビンをそろえたよ。スペースステーションがオープン！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 병을 정리했어. 우주 정거장이 열렸어!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你整理好所有罐子了。太空站開放了！"
           }
         }
       }

@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "morphlab-30",
+  "world": "morphlab",
+  "index": 30,
+  "beat": "boss",
+  "capacity": 4,
+  "jars": [
+    ["maggie", "trio", "tango", "slimo"],
+    ["tango", "popsy", "slimo", "maggie"],
+    ["atomo", "tubey", "maggie", "slimo"],
+    ["trio", "trio", "trio", "tubey"],
+    ["atomo", "popsy", "atomo", "maggie"],
+    ["tango", "atomo", "popsy", "tubey"],
+    ["tango", "popsy", "slimo", "tubey"],
+    [],
+    []
+  ],
+  "mechanics": {"hidden": [[4, 2], [5, 2], [6, 1]], "sticky": [], "frozen": [], "morph": [{"jar": 1, "at": 2, "kind": "tubey"}, {"jar": 2, "at": 1, "kind": "slimo"}]},
+  "par": 23,
+  "solution": [[0, 7], [2, 7], [1, 2], [1, 8], [3, 8], [5, 8], [1, 5], [1, 0], [6, 8], [6, 7], [5, 6], [6, 1], [0, 6], [0, 3], [2, 0], [4, 0], [4, 5], [4, 1], [5, 4], [5, 6], [2, 5], [2, 4], [7, 5]],
+  "capsule": true,
+  "softenAfterFails": 2
+}

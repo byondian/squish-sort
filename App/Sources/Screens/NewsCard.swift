@@ -74,6 +74,20 @@ struct NewsCard: View {
             Text(verbatim: "🏆").font(.system(size: 70))
         case .starterPack:
             Text(verbatim: "🎁").font(.system(size: 70))
+        case .milestone(_, let gift, _):
+            if let gift = gift.flatMap(BuddyGifts.gift), let image = WorkshopArt.part(gift.category, gift.part) {
+                Image(uiImage: image).resizable().scaledToFit().frame(width: 110, height: 110)
+                    .accessibilityIdentifier("milestone-gift")
+            } else {
+                CoinIcon().foregroundStyle(Theme.butter).scaleEffect(2.6).frame(width: 96, height: 96)
+            }
+        case .sticker(let theme, let gift):
+            HStack(spacing: 14) {
+                WeeklyTwistView.sticker(theme, size: 100).accessibilityIdentifier("weekly-sticker")
+                if let gift = gift.flatMap(BuddyGifts.gift), let image = WorkshopArt.part(gift.category, gift.part) {
+                    Image(uiImage: image).resizable().scaledToFit().frame(width: 100, height: 100)
+                }
+            }
         case .bossBeaten:
             Text(verbatim: "👑").font(.system(size: 70))
         case .trick:
@@ -135,6 +149,8 @@ struct NewsCard: View {
             case "starlight": return "Starlight Stage complete!"
             case "bubblebath": return "Bubble Bath complete!"
             case "junglejam": return "Jungle Jam complete!"
+            case "spacestation": return "Space Station complete!"
+            case "morphlab": return "Morph Lab complete!"
             default: return "World complete!"
             }
         case .unlocked(let extra):
@@ -148,6 +164,10 @@ struct NewsCard: View {
             return ""
         case .starterPack:
             return "Starter pack"
+        case .milestone(let level, _, _):
+            return "Milestone: level \(level)!"
+        case .sticker:
+            return "Sticker won!"
         case .bossBeaten:
             return "Boss beaten!"
         case .starJar:
@@ -169,6 +189,8 @@ struct NewsCard: View {
             case "starlight": return "You sorted every jar. Starlight Stage is open!"
             case "bubblebath": return "You sorted every jar. Bubble Bath is open!"
             case "junglejam": return "You sorted every jar. Jungle Jam is open!"
+            case "spacestation": return "You sorted every jar. Space Station is open!"
+            case "morphlab": return "You sorted every jar. Morph Lab is open!"
             default: return "You sorted every jar. What a star!"
             }
         case .starJar(_, let prize):
@@ -179,8 +201,14 @@ struct NewsCard: View {
             }
         case .teaser, .finale:
             return ""
+        case .sticker(_, let gift):
+            if gift != nil { return "It is on your sticker card, and your Buddy is wearing its prize. You can only get it here." }
+            return "It is on your sticker card."
         case .bossBeaten:
             return "You out-sorted the boss. On to the next jars!"
+        case .milestone(_, let gift, let coins):
+            if gift != nil { return "A prize for your milestone shelf. Your Buddy is wearing it now, and you can only get it here." }
+            return "\(coins) coins for your milestone shelf."
         case .starterPack:
             return "\(StarterPack.coins) coins, \(StarterPack.hints) hints and the Golden Hour board. It is in the shop whenever you like."
         case .trick:

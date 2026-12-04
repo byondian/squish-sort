@@ -34,11 +34,15 @@ final class AppModel: ObservableObject {
     /// A duplicate just came out of a capsule or a swap: the spares it made, for "+1 spare".
     @Published private(set) var capsuleSpares: Int?
     @Published var screen: Screen = .level(0) {
-        // The Daily Jar ends when its board is left.
-        didSet { if case .level = screen {} else { playingDaily = false } }
+        // The Daily Jar or a Twist of the week board ends when its board is left.
+        didSet { if case .level = screen {} else { playingDaily = false; playingWeekly = nil } }
     }
-    /// The level on screen is today's Daily Jar, not a level of the path.
+    /// The level on screen is today's Daily Jar or a Twist of the week board, not a level of the path.
     private(set) var playingDaily = false
+    /// The Twist of the week board on screen (1 to 5), with the theme and week it was started in: a
+    /// board finished after the week turns still counts for the theme it belongs to. `playingDaily` is
+    /// set with it, so the board is kept off the path's stars, capsules and lucky bonuses the same way.
+    private(set) var playingWeekly: (theme: String, board: Int, week: Int)?
     @Published private(set) var progress: PlayerProgress
     @Published var capsule: Collectible?
     @Published var askAge = false
@@ -70,6 +74,10 @@ final class AppModel: ObservableObject {
         case starterPack
         /// A boss in the middle of a world is beaten for the first time.
         case bossBeaten(world: String)
+        /// A tenth Keep Squishing level is won: a prize for the milestone shelf (a wearable, or coins once it is owned).
+        case milestone(level: Int, gift: String?, coins: Int)
+        /// All five boards of a Twist of the week theme are won: its sticker and its wearable.
+        case sticker(theme: String, gift: String?)
 
         var isShow: Bool {
             switch self {
@@ -88,8 +96,36 @@ final class AppModel: ObservableObject {
             case .finale(let world): return "finale-\(world)"
             case .starterPack: return "starter-pack"
             case .bossBeaten(let world): return "boss-\(world)"
+            case .milestone(let level, _, _): return "milestone-\(level)"
+            case .sticker(let theme, _): return "sticker-\(theme)"
             }
         }
+    }
+
+    /// The name of a Keep Squishing block of ten ("Jungle Bubbles"), from the rules it mixes.
+    /// The words are in the string catalogue under these English names.
+    nonisolated static func blockEnglish(_ id: String) -> String {
+        switch id {
+        case "toy-freeze": return "Toy Box Freeze"
+        case "sticky-sweets": return "Sticky Sweets"
+        case "candy-jungle": return "Candy Jungle"
+        case "encore": return "Encore Curtain"
+        case "star-splash": return "Starlight Splash"
+        case "frosty-bubbles": return "Frosty Bubbles"
+        case "jungle-bubbles": return "Jungle Bubbles"
+        case "jungle-jam": return "Jungle Jam"
+        case "space-locks": return "Space Locks"
+        case "morph-mayhem": return "Morph Mayhem"
+        case "mega-jars": return "Mega Jar Party"
+        default: return "Grand Mix"
+        }
+    }
+    nonisolated static func blockName(_ id: String) -> LocalizedStringKey { LocalizedStringKey(blockEnglish(id)) }
+
+    /// What the top of a level calls where you are: the world, or in Keep Squishing the block.
+    nonisolated static func placeName(world: String, index: Int) -> LocalizedStringKey {
+        if world == LevelCatalog.weekly { return weeklyName(WeeklyTwist.theme(levelIndex: index) ?? "") }
+        return world == LevelCatalog.endless ? blockName(LevelCatalog.endlessBlock(index: index)) : worldName(world)
     }
 
     nonisolated static func worldName(_ id: String) -> LocalizedStringKey {
@@ -99,6 +135,8 @@ final class AppModel: ObservableObject {
         case "starlight": return "Starlight Stage"
         case "bubblebath": return "Bubble Bath"
         case "junglejam": return "Jungle Jam"
+        case "spacestation": return "Space Station"
+        case "morphlab": return "Morph Lab"
         case LevelCatalog.endless: return "Keep Squishing"
         default: return christmasWorldName
         }
@@ -143,6 +181,8 @@ final class AppModel: ObservableObject {
     private var endlessLapJustDone = false
     /// Whether the capsule on screen is a squishy the player didn't have yet.
     @Published private(set) var capsuleIsNew = false
+    /// The capsule on screen holds a shiny edition of a squishy the player owns.
+    @Published private(set) var capsuleIsShiny = false
 
     /// UI tests start from a fresh install every time.
     static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
@@ -152,9 +192,11 @@ final class AppModel: ObservableObject {
         // Each made squishy's Workshop design is a file of its own; one from the old Maker has none.
         for i in loaded.made.indices { loaded.made[i].design = MadeFiles.shared.load(id: loaded.made[i].id) }
         levels = AppModel.loadLevels()
-        if loaded.version < 3 {
-            loaded.migrate(path: levels.filter { LevelCatalog.worlds.contains($0.file.world) }.map(\.id))
-            loaded.migrateNewWorlds(path: levels.filter { LevelCatalog.worlds.contains($0.file.world) }.map(\.id))
+        if loaded.version < 4 {
+            let story = levels.filter { LevelCatalog.worlds.contains($0.file.world) }.map(\.id)
+            loaded.migrate(path: story)
+            loaded.migrateNewWorlds(path: story)
+            loaded.migrateSpaceAndLab(path: story)
             store.save(loaded)
         }
         #if KIDS
@@ -191,6 +233,7 @@ final class AppModel: ObservableObject {
         if story > 0, story < mainLevelCount, progress.highestUnlocked == story - 1, progress.stars[levels[story - 1].id] != nil {
             update { $0.highestUnlocked = story }
         }
+        resumeKeepSquishing()
         purchases.onStarter = { [weak self] transactionID in self?.starterPackBought(transactionID) }
         purchases.onPiggy = { [weak self] transactionID in self?.piggyBroken(transactionID) }
         purchases.onChange = { [weak self] owns in self?.update { $0.ownsRemoveAds = owns } }
@@ -265,6 +308,9 @@ final class AppModel: ObservableObject {
             update { p in
                 // The Buddy lives on Home from the first capsule.
                 p.collection.totalCapsules = max(1, p.collection.totalCapsules)
+                // A Giant Buddy with a treat waiting: the tallest Home there is.
+                p.buddy.hearts = 95
+                p.buddy.treats = 1
                 for id in ["hats-and-headwear/party-hat", "neck-and-body/scarf", "held-items/balloon"] {
                     if let gift = BuddyGifts.gift(id) { p.buddy.receive(gift) }
                 }
@@ -286,6 +332,12 @@ final class AppModel: ObservableObject {
             if shot.hasPrefix("bubbles:") {
                 // "bubbles:<n>" opens Bubble Bath level n, for the pictures the checks keep.
                 let id = String(format: "bubblebath-%02d", Int(shot.dropFirst(8)) ?? 1)
+                let at = levels.firstIndex { $0.id == id } ?? 0
+                update { p in p.highestUnlocked = max(p.highestUnlocked, at) }
+                screen = .level(at)
+            } else if shot.hasPrefix("level:") {
+                // "level:<id>" opens one level by its id, for the checks.
+                let id = String(shot.dropFirst(6))
                 let at = levels.firstIndex { $0.id == id } ?? 0
                 update { p in p.highestUnlocked = max(p.highestUnlocked, at) }
                 screen = .level(at)
@@ -332,6 +384,8 @@ final class AppModel: ObservableObject {
         case "starlight": return String(localized: "Starlight Stage")
         case "bubblebath": return String(localized: "Bubble Bath")
         case "junglejam": return String(localized: "Jungle Jam")
+        case "spacestation": return String(localized: "Space Station")
+        case "morphlab": return String(localized: "Morph Lab")
         default:
             return ["US", "CA"].contains(Locale.current.region?.identifier ?? "")
                 ? String(localized: "Santa's Workshop") : String(localized: "Santa's Grotto")
@@ -375,12 +429,40 @@ final class AppModel: ObservableObject {
     var storyLevelCount: Int { levels.filter { LevelCatalog.worlds.contains($0.file.world) }.count }
     var endlessCount: Int { mainLevelCount - storyLevelCount }
 
+    /// Every story world is won.
+    var storyDone: Bool { storyLevelCount > 0 && progress.highestUnlocked >= storyLevelCount }
+    /// Keep Squishing can be played: the story is won, or the player was already in Keep Squishing
+    /// when new story worlds joined the path.
+    var keepSquishingOpen: Bool { storyDone || (storyLevelCount > 0 && progress.keepSquishingAt != nil) }
+
+    /// A player who was sent back from Keep Squishing to a new story world comes back to the Keep
+    /// Squishing level they had reached, not to its first level: the path walks on past the levels
+    /// that still have their stars.
+    func resumeKeepSquishing() {
+        let story = storyLevelCount, end = mainLevelCount
+        if storyDone, let reached = progress.keepSquishingAt {
+            // The new worlds are won: the two roads join again at the Keep Squishing level reached.
+            update { p in
+                p.highestUnlocked = max(p.highestUnlocked, min(story + reached, max(story, end - 1)))
+                p.keepSquishingAt = nil
+            }
+        }
+        let at = progress.highestUnlocked
+        guard story > 0, at >= story, at < end, progress.stars[levels[at].id] != nil,
+              let open = (at..<end).first(where: { progress.stars[levels[$0].id] == nil }) else { return }
+        update { $0.highestUnlocked = open }
+    }
+
     func isSideLevel(_ index: Int) -> Bool {
         levels.indices.contains(index) && !LevelCatalog.path.contains(levels[index].file.world)
     }
 
     /// The number on the board: 1 upwards on the main path, 1 to 20 in a side world.
     func levelNumber(_ index: Int) -> Int {
+        if levels.indices.contains(index), levels[index].file.world == LevelCatalog.weekly {
+            // Twist of the week: board 1 to 5 of its theme.
+            return (levels[index].file.index - 1) % LevelCatalog.weeklyBoards + 1
+        }
         if isSideLevel(index) { return levels[index].file.index }
         // Keep Squishing counts on through every lap.
         return index + 1 + (index >= storyLevelCount ? progress.endlessLaps * endlessCount : 0)
@@ -397,6 +479,7 @@ final class AppModel: ObservableObject {
         kids.offersEnabled = false
         kids.squishyShopEnabled = false
         kids.dailyJarEnabled = false
+        kids.weeklyTwistEnabled = false
         kids.mysteryBagEnabled = false
         kids.event = nil
         return kids
@@ -457,8 +540,15 @@ final class AppModel: ObservableObject {
 
     func isUnlocked(_ index: Int) -> Bool {
         guard levels.indices.contains(index) else { return false }
+        // Twist of the week boards open from their Home card only, never by walking on from another level.
+        if levels[index].file.world == LevelCatalog.weekly { return false }
         if isSideLevel(index) {
             return progress.christmasEntered && levels[index].file.index - 1 <= progress.christmasUnlocked
+        }
+        if index >= storyLevelCount, !storyDone {
+            // Keep Squishing while new story worlds are still to win: open as far as it had been reached.
+            guard let reached = progress.keepSquishingAt else { return false }
+            return index - storyLevelCount <= reached
         }
         return index <= progress.highestUnlocked
     }
@@ -955,11 +1045,38 @@ final class AppModel: ObservableObject {
     var eventBanner: String? { event?.text(language: language) }
 
     /// Today's Daily Jar board: one of the Keep Squishing boards, picked by the date.
+    /// It is a calm board for everyone, so from the day's pick it walks on to the first board that is
+    /// not an Expert or boss board, has two spare jars, and uses only rules this player has been
+    /// shown (Keep Squishing borrows rules from worlds an early player has not reached).
     private var dailyJarIndex: Int? {
         guard let pick = DailyJar.board(day: today, count: endlessCount) else { return nil }
-        let index = storyLevelCount + pick
-        // Never a boss board: the one before a boss is a calm one.
-        return levels[index].file.beat == .boss ? index - 1 : index
+        // Where it fits, the day's board carries the twist of the week.
+        if weeklyOpen, let rule = weeklyTheme.flatMap(AppModel.weeklyRule) {
+            for step in 0..<endlessCount {
+                let index = storyLevelCount + (pick + step) % endlessCount
+                if dailyJarFits(index, plainOnly: false),
+                   BoardRule.rules(on: levels[index].board, look: levels[index].look).contains(rule) { return index }
+            }
+        }
+        for plainOnly in [false, true] {
+            for step in 0..<endlessCount {
+                let index = storyLevelCount + (pick + step) % endlessCount
+                if dailyJarFits(index, plainOnly: plainOnly) { return index }
+            }
+        }
+        return nil
+    }
+
+    /// `plainOnly` is the fallback for a player who has been shown no rule yet (levels 11 to 15): boards
+    /// with ice alone. Ice is in no story world, so it spoils none, and its demo plays the first time.
+    private func dailyJarFits(_ index: Int, plainOnly: Bool) -> Bool {
+        guard levels.indices.contains(index) else { return false }
+        let level = levels[index]
+        guard level.file.beat != .boss, !LevelCatalog.isExpert(world: level.file.world, index: level.file.index),
+              level.board.jars.filter(\.isEmpty).count >= 2 else { return false }
+        let rules = BoardRule.rules(on: level.board, look: level.look)
+        if plainOnly { return rules.allSatisfy { $0 == .frozen } }
+        return rules.allSatisfy { progress.rulesShown.contains($0.rawValue) }
     }
 
     /// The Daily Jar shows on Home after level 10.
@@ -977,6 +1094,108 @@ final class AppModel: ObservableObject {
         screen = .level(index)
         // Setting the screen is what clears the flag for other screens; a level keeps it.
         playingDaily = true
+    }
+
+    // MARK: - Twist of the week
+
+    /// Tester builds only: "next week's twist" moves the week on, so all eight themes can be tried.
+    private var testerWeekShift: Int {
+        guard AppModel.isTesterBuild, !AppModel.isUITesting else { return 0 }
+        return UserDefaults.standard.integer(forKey: "tester.weekShift")
+    }
+
+    func testerNextWeek() {
+        guard AppModel.isTesterBuild else { return }
+        UserDefaults.standard.set(testerWeekShift + 1, forKey: "tester.weekShift")
+        objectWillChange.send()
+    }
+
+    /// This week's number and theme, from the date on the device.
+    var weeklyWeek: Int? { WeeklyTwist.week(day: today).map { $0 + testerWeekShift } }
+    var weeklyTheme: String? { weeklyWeek.map(WeeklyTwist.theme(week:)) }
+
+    /// The rule a theme is about, for the Daily Jar. The Grand Mix has none of its own.
+    static func weeklyRule(_ theme: String) -> BoardRule? {
+        switch theme {
+        case "keys": return .key
+        case "vines": return .vine
+        case "morph": return .morph
+        case "duets": return .duet
+        case "big": return .bigJar
+        case "floaters": return .floater
+        case "frozen": return .frozen
+        default: return nil
+        }
+    }
+
+    /// The words are in the string catalogue under these English names.
+    nonisolated static func weeklyEnglish(_ theme: String) -> String {
+        switch theme {
+        case "keys": return "Space Locks"
+        case "vines": return "Jungle Jam"
+        case "morph": return "Morph Mayhem"
+        case "duets": return "Duet Disco"
+        case "big": return "Mega Jar Party"
+        case "floaters": return "Bubble Bash"
+        case "frozen": return "Toy Box Freeze"
+        default: return "Grand Mix"
+        }
+    }
+    nonisolated static func weeklyName(_ theme: String) -> LocalizedStringKey { LocalizedStringKey(weeklyEnglish(theme)) }
+
+    /// Twist of the week shows on Home once every story world is won and its boards are in the build.
+    var weeklyOpen: Bool {
+        config.weeklyTwistEnabled && keepSquishingOpen
+            && weeklyTheme != nil && levels.contains { $0.file.world == LevelCatalog.weekly }
+    }
+
+    /// Boards of this week's theme played this week (1 to 5).
+    var weeklyPlayed: [Int] { weeklyWeek.map { progress.weekly.playedThisWeek($0) } ?? [] }
+
+    /// The next board to play this week, or nil when all five are done.
+    var weeklyNext: Int? {
+        guard let week = weeklyWeek, let theme = weeklyTheme else { return nil }
+        return progress.weekly.next(theme: theme, week: week)
+    }
+
+    func playWeekly() {
+        guard weeklyOpen, let theme = weeklyTheme, let week = weeklyWeek, let board = weeklyNext,
+              let number = WeeklyTwist.levelIndex(theme: theme, board: board),
+              let index = levels.firstIndex(where: { $0.file.world == LevelCatalog.weekly && $0.file.index == number }) else { return }
+        playingDaily = true
+        playingWeekly = (theme, board, week)
+        screen = .level(index)
+        // Setting the screen is what clears the flags for other screens; a level keeps them.
+        playingDaily = true
+        playingWeekly = (theme, board, week)
+    }
+
+    /// A Twist of the week board is won: coins once a week, a treat for the Buddy, and on a theme's
+    /// fifth board its sticker and its wearable. Nothing is timed and nothing is ever lost.
+    private func wonWeekly(theme: String, board: Int, week: Int, playSeconds: Double) {
+        var summary = WinSummary()
+        summary.dailyJar = true
+        summary.weeklyTwist = true
+        summary.firstClear = true
+        var state = progress.weekly
+        let prize = state.win(theme: theme, board: board, week: week)
+        summary.pot = prize.coins + prize.bonus
+        if buddyActive {
+            summary.treat = progress.buddy.treats < BuddyState.maxStoredTreats
+            summary.buddyName = progress.buddy.name
+        }
+        var gift: BuddyGift?
+        update { p in
+            p.weekly = state
+            p.wallet.earn(summary.total)
+            p.buddy.earnTreatForWin()
+            if prize.sticker, let wear = WeeklyTwist.gift(theme: theme), p.buddy.receive(wear) { gift = wear }
+            AdCadence.recordPlayTime(playSeconds, &p.cadence)
+        }
+        lastWin = summary
+        lastWinHadReward = prize.coins > 0
+        levelCheer = buddyLine("win")
+        if prize.sticker { news.append(.sticker(theme: theme, gift: gift?.id)) }
     }
 
     /// Today's Daily Jar is won: coins, a treat for the Buddy and the day's stamp. No streak, nothing to lose.
@@ -1329,15 +1548,21 @@ final class AppModel: ObservableObject {
         /// Magic moves this win earned (a first-try streak, or a boss beaten).
         var magicEarned = 0
         var buddyName = ""
-        /// This was today's Daily Jar.
+        /// This was today's Daily Jar (or a Twist of the week board, which is off the path the same way).
         var dailyJar = false
+        /// This was a Twist of the week board.
+        var weeklyTwist = false
         /// How full the piggy bank is after this win, 0 to 1. Nil where it isn't shown.
         var piggyFill: Double?
         var total: Int { pot * (doubled ? 2 : 1) + starBonus + streakBonus + dailyBonus + stampCoins }
     }
 
     /// `pot` is what the level's jars threw on this attempt (0 on a replay).
-    func won(index: Int, moves: Int, stars: Int, attempts: Int, playSeconds: Double, pot: Int) {
+    func won(index: Int, moves: Int, stars: Int, attempts: Int, playSeconds: Double, pot: Int, gold: Bool = false, unaided: Bool = true) {
+        if let playing = playingWeekly {
+            wonWeekly(theme: playing.theme, board: playing.board, week: playing.week, playSeconds: playSeconds)
+            return
+        }
         if playingDaily {
             wonDailyJar(playSeconds: playSeconds)
             return
@@ -1348,6 +1573,7 @@ final class AppModel: ObservableObject {
         // three-star bonus once) but never another capsule or more jar coins.
         let previousBest = progress.stars[level.id]
         let firstClear = previousBest == nil
+        let hadGold = progress.goldStars.contains(level.id)
         let extrasBefore = Extra.allCases.filter { isExtraUnlocked($0) }
         let worldWasComplete = isWorldComplete(level.file.world)
         var summary = WinSummary()
@@ -1395,6 +1621,7 @@ final class AppModel: ObservableObject {
         let held = opensWorld
             && self.stars(inWorld: level.file.world).earned - (previousBest ?? 0) + bestNow < starGate(level.file.world)
         var barFull = false
+        let storyCount = storyLevelCount, keepCount = endlessCount
         update { p in
             p.stampCard = card
             if stampFillsBar { barFull = p.mystery.addStep() }
@@ -1407,8 +1634,15 @@ final class AppModel: ObservableObject {
             if summary.offersRemoveAds { p.removeAdsOfferShown = true }
             p.buddy.earnTreatForWin()
             p.stars[level.id] = max(previousBest ?? 0, stars)
+            if gold { p.goldStars.insert(level.id) }
             if side {
                 p.christmasUnlocked = max(p.christmasUnlocked, min(level.file.index, LevelCatalog.levelCount(in: level.file.world) - 1))
+            } else if index >= storyCount, p.highestUnlocked < storyCount {
+                // Keep Squishing played while new story worlds wait: it moves its own marker, never the
+                // story's, so the new worlds are not skipped.
+                if let reached = p.keepSquishingAt {
+                    p.keepSquishingAt = max(reached, min(index - storyCount + 1, max(0, keepCount - 1)))
+                }
             } else if !held {
                 p.highestUnlocked = max(p.highestUnlocked, min(index + 1, max(0, mainLevelCount - 1)))
             }
@@ -1429,9 +1663,9 @@ final class AppModel: ObservableObject {
             if isWorldComplete(LevelCatalog.endless) {
                 let ids = levels.filter { $0.file.world == LevelCatalog.endless }.map(\.id)
                 update { p in
-                    for id in ids { p.stars[id] = nil }
+                    for id in ids { p.stars[id] = nil; p.goldStars.remove(id) }
                     p.endlessLaps += 1
-                    p.highestUnlocked = storyLevelCount
+                    if p.highestUnlocked >= storyCount { p.highestUnlocked = storyCount } else { p.keepSquishingAt = 0 }
                     p.wallet.earn(config.coins.worldComplete)
                 }
                 endlessLapJustDone = true
@@ -1451,6 +1685,17 @@ final class AppModel: ObservableObject {
             // was closed on the win card): the next win in it, a replay for stars too, brings both.
             news.append(.worldComplete(world: level.file.world, next: nil))
             news.append(.finale(world: level.file.world))
+        } else if firstClear, level.file.world == LevelCatalog.endless,
+                  let prize = MilestoneShelf.prize(forLevel: level.file.index, buddy: progress.buddy) {
+            // Every tenth Keep Squishing level puts a prize on the milestone shelf.
+            switch prize {
+            case .gift(let gift):
+                update { $0.buddy.receive(gift) }
+                news.append(.milestone(level: level.file.index, gift: gift.id, coins: 0))
+            case .coins(let amount):
+                update { $0.wallet.earn(amount) }
+                news.append(.milestone(level: level.file.index, gift: nil, coins: amount))
+            }
         } else if firstClear, level.file.beat == .boss, !AppModel.isUITesting {
             // A boss half way through a world gets its own cheer; the last boss has WORLD COMPLETE.
             news.append(.bossBeaten(world: level.file.world))
@@ -1477,8 +1722,13 @@ final class AppModel: ObservableObject {
             let world = mysteryCapsuleWorld
             update { $0.pendingCapsules.append(world) }
         }
+        // An Expert board won in the fewest moves gives a shiny capsule, the first time. Never on a try
+        // that used a hint or a magic move: those can be had for coins, and nothing paid decides a drop.
+        if gold, unaided, !hadGold, LevelCatalog.isExpert(world: level.file.world, index: level.file.index) {
+            update { $0.pendingCapsules.append(level.look + AppModel.shinyMark) }
+        }
         if firstClear && level.file.capsule {
-            openCapsule(world: level.look)
+            openCapsule(world: level.file.world == LevelCatalog.endless ? level.look + AppModel.keepMark : level.look)
         } else if !news.contains(where: { if case .starJar(_, let prize) = $0 { return prize >= 2 } else { return false } }) {
             openPendingCapsule()
         }
@@ -1665,6 +1915,11 @@ final class AppModel: ObservableObject {
             endlessLapJustDone = false
             n = storyLevelCount
         }
+        // After the last story level, Keep Squishing carries on where the player had got to.
+        if index == storyLevelCount - 1 {
+            resumeKeepSquishing()
+            if progress.highestUnlocked > storyLevelCount { n = progress.highestUnlocked }
+        }
         // The main path never rolls on into a side world.
         let samePath = isSideLevel(n) == isSideLevel(index)
         screen = samePath && isUnlocked(n) ? .level(n) : homeScreen
@@ -1672,7 +1927,32 @@ final class AppModel: ObservableObject {
 
     // MARK: - Capsules
 
+    /// A Keep Squishing capsule: what is missing first, then shiny editions.
+    static let keepMark = "#keep"
+    /// The shiny capsule for an Expert board won in the fewest moves.
+    static let shinyMark = "#shiny"
+
     private func openCapsule(world waiting: String) {
+        capsuleIsShiny = false
+        for (mark, always) in [(AppModel.keepMark, false), (AppModel.shinyMark, true)] where waiting.hasSuffix(mark) {
+            let world = String(waiting.dropLast(mark.count))
+            var state = progress.collection
+            guard let got = CapsuleDrops.openKeepSquishing(world: world, roster: roster, state: &state, rng: &rng,
+                                                           odds: config.capsuleOdds, alwaysShiny: always) else {
+                // Nothing could come out (no roster for this world): the capsule goes back to wait.
+                update { $0.pendingCapsules.append(waiting) }
+                return
+            }
+            // A first shiny is new; a shiny of one already shiny is a spare, like any duplicate.
+            let alreadyShiny = progress.collection.ownsShiny(got.squishy.id)
+            capsuleIsNew = got.shiny ? !alreadyShiny : !progress.collection.owns(got.squishy.id)
+            capsuleSpares = capsuleIsNew ? nil : state.spareCount
+            capsuleIsShiny = got.shiny
+            update { $0.collection = state }
+            capsule = got.squishy
+            queueSecretIfWon(world: world)
+            return
+        }
         if waiting.hasSuffix(AppModel.secretMark) {
             // A secret is not in a capsule: it comes out of hiding when the rest of its world is found.
             let world = String(waiting.dropLast(AppModel.secretMark.count))
@@ -1716,6 +1996,7 @@ final class AppModel: ObservableObject {
     func capsuleClosed() {
         if capsule?.rarity == .ultra { ultraJustOpened = true }
         capsule = nil
+        capsuleIsShiny = false
     }
 
     /// Called by the capsule cover's onDismiss.

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "spacestation-09",
+  "world": "spacestation",
+  "index": 9,
+  "beat": "calm",
+  "capacity": 4,
+  "jars": [
+    ["saucy", "blip", "zip", "ringo"],
+    ["zip", "cheesy", "zoomie", "blip"],
+    ["saucy", "zoomie", "cheesy", "ringo"],
+    ["zip", "cheesy", "blip", "saucy"],
+    ["zoomie", "zoomie", "blip", "ringo"],
+    ["ringo", "cheesy", "saucy", "zip"],
+    []
+  ],
+  "mechanics": {"hidden": [], "sticky": [], "frozen": [], "spins": [1, 2, 3, 4, 5, 6]},
+  "par": 21,
+  "solution": [[0, 6], [2, 6], [4, 6], [1, 4], [5, 0], [5, 5], [5, 6], [2, 5], [1, 2], [1, 5], [0, 1], [4, 0], [2, 4], [3, 2], [3, 3], [3, 1], [5, 5], [5, 2], [3, 5], [0, 3], [0, 2]],
+  "capsule": true,
+  "softenAfterFails": null
+}

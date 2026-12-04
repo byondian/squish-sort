@@ -6,17 +6,18 @@
   "beat": "breather",
   "capacity": 4,
   "jars": [
-    ["blu", "strawbie", "minty", "sunny"],
-    ["tango", "sunny", "tango", "strawbie"],
-    ["minty", "minty", "minty", "strawbie"],
-    ["tango", "sunny", "blu", "blu"],
-    ["strawbie", "blu", "tango", "sunny"],
+    ["atomo", "tubey", "atomo", "maggie"],
+    ["atomo", "maggie", "slimo", "slimo"],
+    ["popsy", "slimo", "atomo", "trio"],
+    ["tubey", "trio", "trio", "popsy"],
+    ["maggie", "tubey", "slimo", "tubey"],
+    ["maggie", "popsy", "popsy", "trio"],
     [],
     []
   ],
-  "mechanics": {"hidden": [[1, 1], [3, 0], [4, 0]], "sticky": [], "frozen": [[0, 3], [2, 3], [3, 3]]},
-  "par": 14,
-  "solution": [[1, 5], [4, 6], [1, 4], [0, 1], [1, 6], [2, 5], [0, 2], [0, 5], [3, 0], [3, 6], [1, 3], [4, 3], [4, 0], [4, 5]],
+  "mechanics": {"hidden": [], "sticky": [], "frozen": [], "morph": [{"jar": 3, "at": 0, "kind": "maggie"}, {"jar": 5, "at": 0, "kind": "tubey"}]},
+  "par": 17,
+  "solution": [[2, 6], [5, 6], [3, 5], [3, 6], [4, 3], [1, 7], [0, 1], [0, 2], [0, 3], [2, 0], [2, 4], [4, 7], [4, 3], [1, 4], [0, 1], [5, 2], [4, 5]],
   "capsule": false,
   "softenAfterFails": null
 }

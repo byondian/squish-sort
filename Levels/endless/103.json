@@ -6,19 +6,18 @@
   "beat": "easy",
   "capacity": 4,
   "jars": [
-    ["minty", "strawbie", "tango", "tango"],
-    ["macaron", "blu", "strawbie", "macaron"],
-    ["macaron", "blu", "sunny", "blu"],
-    ["minty", "tango", "sunny", "minty"],
-    ["macaron", "grapey", "grapey", "blu"],
-    ["grapey", "sunny", "sunny", "strawbie"],
-    ["tango", "grapey", "minty", "strawbie"],
+    ["atomo", "popsy", "atomo", "maggie"],
+    ["atomo", "popsy", "slimo", "tubey"],
+    ["tubey", "tubey", "trio", "slimo"],
+    ["popsy", "maggie", "trio", "popsy"],
+    ["trio", "maggie", "atomo", "trio"],
+    ["slimo", "slimo", "maggie", "tubey"],
     [],
     []
   ],
-  "mechanics": {"hidden": [[0, 2], [3, 2], [4, 2], [5, 1]], "sticky": [], "frozen": [[4, 3], [5, 1]]},
-  "par": 23,
-  "solution": [[5, 7], [6, 7], [3, 6], [3, 5], [0, 3], [0, 3], [0, 7], [6, 0], [2, 8], [4, 8], [6, 4], [3, 6], [0, 3], [2, 0], [2, 8], [1, 2], [1, 7], [1, 8], [1, 2], [5, 0], [5, 0], [4, 5], [2, 4]],
+  "mechanics": {"hidden": [], "sticky": [], "frozen": [], "vines": [[3, 1]], "morph": [{"jar": 1, "at": 3, "kind": "trio"}, {"jar": 2, "at": 2, "kind": "tubey"}]},
+  "par": 19,
+  "solution": [[1, 6], [2, 1], [4, 6], [2, 7], [2, 7], [5, 7], [0, 5], [0, 4], [3, 0], [3, 6], [5, 3], [1, 5], [0, 1], [4, 0], [3, 2], [1, 3], [0, 1], [4, 2], [4, 6]],
   "capsule": false,
   "softenAfterFails": null
 }

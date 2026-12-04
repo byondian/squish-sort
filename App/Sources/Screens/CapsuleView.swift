@@ -118,6 +118,8 @@ struct CapsuleView: View {
         case "starlight": return [Theme.grape, Theme.sky, Theme.butter]
         case "bubblebath": return [Theme.sky, Theme.bubblegum, Color.white]
         case "junglejam": return [Theme.mint, Theme.butter, Theme.bubblegum]
+        case "spacestation": return [Theme.grape, Theme.butter, Theme.sky]
+        case "morphlab": return [Theme.mint, Theme.bubblegum, Theme.grape]
         default: return [Theme.bubblegum, Theme.mint, Theme.butter, Theme.sky]
         }
     }
@@ -353,6 +355,7 @@ struct CapsuleView: View {
                 SquishyView(id: collectible.id, rarity: collectible.rarity)
             }
             .frame(width: side, height: side)
+            .shinyGlitter(model.capsuleIsShiny)
             .scaleEffect(x: 1 + squash, y: 1 - squash * 0.9, anchor: .bottom)
             .offset(y: landed ? 0 : -700)
             .accessibilityElement()
@@ -398,6 +401,7 @@ struct CapsuleView: View {
                 Text(verbatim: collectible.name(in: model.language)).font(Theme.title(32)).foregroundStyle(Theme.plum)
                     .lineLimit(1).minimumScaleFactor(0.5)
                 Spacer(minLength: 4)
+                if model.capsuleIsShiny { ShinyBadge(size: 13) }
                 RarityTag(rarity: rarity)
             }
             HStack(spacing: 6) {

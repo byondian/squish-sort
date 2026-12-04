@@ -7,6 +7,10 @@ public enum Beat: String, Codable, CaseIterable, Sendable {
 
     /// The beat a level at this position in its world must have. A world always ends on a boss.
     public static func expected(forIndex index: Int, world: String) -> Beat {
+        if world == LevelCatalog.weekly {
+            // Five boards a theme, a little harder each time; no boss.
+            return [.easy, .easy, .medium, .tension, .showpiece][(max(1, index) - 1) % LevelCatalog.weeklyBoards]
+        }
         if index == LevelCatalog.levelCount(in: world) { return .boss }
         let pattern: [Beat] = [.intro, .easy, .easy, .medium, .showpiece, .breather, .bonus, .tension, .calm, .boss]
         return pattern[(index - 1) % pattern.count]
@@ -27,14 +31,47 @@ public struct LevelFile: Codable, Equatable, Sendable {
         public var curtains: [Int]?
         /// [jar, tag]: jars tied shut by a vine until `tag` jars have been finished (1 or 2).
         public var vines: [[Int]]?
+        /// True when the frozen entries are bubbles outside Bubble Bath (a Keep Squishing block that borrows them).
+        public var floats: Bool?
+        /// Key jars (Keep Squishing): the jar is padlocked until a jar of `kind` is finished.
+        public var keys: [KeyJar]?
+        /// Morph pieces (Keep Squishing): the piece at `at` in `jar` flips to `kind` when it is poured, and back.
+        public var morph: [MorphPiece]?
+        /// Spin jars (Space Station): jars in a zero gravity ring that can be turned upside down.
+        public var spins: [Int]?
+
+        public struct KeyJar: Codable, Equatable, Sendable {
+            public var jar: Int
+            public var kind: String
+            public init(jar: Int, kind: String) {
+                self.jar = jar
+                self.kind = kind
+            }
+        }
+
+        public struct MorphPiece: Codable, Equatable, Sendable {
+            public var jar: Int
+            public var at: Int
+            public var kind: String
+            public init(jar: Int, at: Int, kind: String) {
+                self.jar = jar
+                self.at = at
+                self.kind = kind
+            }
+        }
 
         public init(hidden: [[Int]]? = nil, sticky: [[Int]]? = nil, frozen: [[Int]]? = nil, curtains: [Int]? = nil,
-                    vines: [[Int]]? = nil) {
+                    vines: [[Int]]? = nil, floats: Bool? = nil, keys: [KeyJar]? = nil, morph: [MorphPiece]? = nil,
+                    spins: [Int]? = nil) {
+            self.spins = spins
+            self.keys = keys
+            self.morph = morph
             self.hidden = hidden
             self.sticky = sticky
             self.frozen = frozen
             self.curtains = curtains
             self.vines = vines
+            self.floats = floats
         }
     }
 
@@ -86,6 +123,18 @@ public struct Level: Sendable {
         (file.solution ?? []).compactMap { $0.count == 2 ? Move(from: $0[0], to: $0[1]) : nil }
     }
 
+    /// The hint for `current`. While the player is still on the level's own shortest answer the next
+    /// move of that answer is given, which costs nothing and is right even on boards too big to
+    /// search to the end. Anywhere else the solver looks for the shortest way on from here.
+    public func hint(for current: Board) -> Solver.Hint {
+        var step = board
+        for move in solution {
+            if step == current { return .move(move) }
+            guard step.apply(move) != nil else { break }
+        }
+        return Solver.hint(current)
+    }
+
     public init(file: LevelFile) throws {
         var kinds: [String] = []
         for jar in file.jars {
@@ -104,10 +153,20 @@ public struct Level: Sendable {
         }
         let hidden = Set(try positions(m.hidden, "hidden").map { [$0[0], $0[1]] })
         let sticky = Set(try positions(m.sticky, "sticky").map { [$0[0], $0[1]] })
-        let floats = file.world == LevelCatalog.floatWorld
+        let floats = file.world == LevelCatalog.floatWorld || m.floats == true
         var frozen: [[Int]: UInt8] = [:]
         for p in try positions(m.frozen, "frozen") {
             frozen[[p[0], p[1]]] = UInt8(clamping: p.count > 2 ? p[2] : (floats ? 1 : LevelFile.defaultThaw))
+        }
+
+        var morphs: [[Int]: UInt8] = [:]
+        for piece in m.morph ?? [] {
+            let at = [piece.jar, piece.at]
+            guard file.jars.indices.contains(piece.jar), file.jars[piece.jar].indices.contains(piece.at),
+                  let other = kinds.firstIndex(of: piece.kind), morphs[at] == nil else {
+                throw LevelError.invalid("\(file.id): morph piece \(at) must be on the board, once, with a kind of this level")
+            }
+            morphs[at] = UInt8(other + 1)
         }
 
         var jars: [[Piece]] = []
@@ -118,7 +177,8 @@ public struct Level: Sendable {
                 pieces.append(Piece(kind: kind,
                                     hidden: hidden.contains([j, i]),
                                     frozen: frozen[[j, i]] ?? 0,
-                                    bondedAbove: sticky.contains([j, i])))
+                                    bondedAbove: sticky.contains([j, i]),
+                                    morph: morphs[[j, i]] ?? 0))
             }
             jars.append(pieces)
         }
@@ -134,6 +194,18 @@ public struct Level: Sendable {
             }
             vines[v[0]] = v[1]
         }
-        self.board = Board(capacity: file.capacity, jars: jars, curtains: m.curtains ?? [], vines: vines, floats: floats)
+        var keys: [Int: Int] = [:]
+        for key in m.keys ?? [] {
+            guard file.jars.indices.contains(key.jar), let kind = kinds.firstIndex(of: key.kind), keys[key.jar] == nil else {
+                throw LevelError.invalid("\(file.id): key jar \(key.jar) must be on the board, once, with a kind of this level")
+            }
+            keys[key.jar] = kind
+        }
+        let spins = m.spins ?? []
+        guard spins.allSatisfy({ file.jars.indices.contains($0) }), Set(spins).count == spins.count else {
+            throw LevelError.invalid("\(file.id): spin jars \(spins) must be on the board, once each")
+        }
+        self.board = Board(capacity: file.capacity, jars: jars, curtains: m.curtains ?? [], vines: vines, floats: floats,
+                           keys: keys, spins: spins)
     }
 }

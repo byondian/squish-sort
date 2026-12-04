@@ -333,9 +333,9 @@ final class CapsuleTests: XCTestCase {
     }
 
     func testRosterShape() {
-        XCTAssertEqual(roster.collectibles.count, 98)
-        XCTAssertEqual(Set(roster.collectibles.map(\.id)).count, 98, "ids are unique")
-        for world in ["toyshop", "sweetfactory", "starlight", "bubblebath", "junglejam", "christmas"] {
+        XCTAssertEqual(roster.collectibles.count, 132)
+        XCTAssertEqual(Set(roster.collectibles.map(\.id)).count, 132, "ids are unique")
+        for world in ["toyshop", "sweetfactory", "starlight", "bubblebath", "junglejam", "spacestation", "morphlab", "christmas"] {
             XCTAssertEqual(roster.world(world, .common).count, 6)
             XCTAssertGreaterThanOrEqual(roster.world(world, .rare).count, 4)
             XCTAssertGreaterThanOrEqual(roster.world(world, .ultra).count, 2)
@@ -379,6 +379,166 @@ final class CapsuleTests: XCTestCase {
         var state = CollectionState()
         var rng = SplitMix64(seed: 42)
         XCTAssertEqual(CapsuleDrops.open(world: "toyshop", roster: roster, state: &state, rng: &rng)?.id, "peach-bun")
+    }
+
+    func testKeepSquishingCapsuleGivesWhatIsMissingFirstAndThenShinies() throws {
+        var state = CollectionState()
+        state.totalCapsules = 1 // past the Peach Bun capsule
+        var rng = SplitMix64(seed: 11)
+        let prizes = roster.world("toyshop", .rare) + roster.world("toyshop", .ultra)
+        // While a rare or an ultra is missing, it is an ordinary capsule: no shiny.
+        for _ in 0..<prizes.count {
+            let got = try XCTUnwrap(CapsuleDrops.openKeepSquishing(world: "toyshop", roster: roster, state: &state, rng: &rng))
+            XCTAssertFalse(got.shiny, got.squishy.id)
+        }
+        XCTAssertTrue(prizes.allSatisfy { state.owns($0.id) }, "new first: every rare and ultra is found before any shiny")
+        XCTAssertEqual(state.shinyCount, 0)
+        // Nothing is missing now: each capsule is a shiny of a squishy the player owns, a new one each time.
+        let owned = roster.collectibles.filter { $0.world == "toyshop" && state.owns($0.id) }
+        for n in 1...owned.count {
+            let spares = state.spareCount
+            let got = try XCTUnwrap(CapsuleDrops.openKeepSquishing(world: "toyshop", roster: roster, state: &state, rng: &rng))
+            XCTAssertTrue(got.shiny)
+            XCTAssertTrue(state.owns(got.squishy.id), "a shiny is only ever of a squishy you own")
+            XCTAssertEqual(state.shinyCount, n)
+            XCTAssertEqual(state.spareCount, spares, "a first shiny is not a spare")
+        }
+        // Every owned squishy is shiny: a further one is a duplicate and gives a spare, as now.
+        let spares = state.spareCount
+        let again = try XCTUnwrap(CapsuleDrops.openKeepSquishing(world: "toyshop", roster: roster, state: &state, rng: &rng))
+        XCTAssertTrue(again.shiny)
+        XCTAssertEqual(state.shinyCount, owned.count)
+        XCTAssertEqual(state.spareCount, spares + 1)
+        // A squishy the player does not own (a common never sorted, the secret) is never made shiny.
+        XCTAssertTrue(state.shiny.keys.allSatisfy { state.owns($0) })
+    }
+
+    func testTheExpertShinyCapsuleIsShinyEvenWhileSomethingIsMissing() throws {
+        var state = CollectionState()
+        state.totalCapsules = 1
+        var rng = SplitMix64(seed: 3)
+        // Nothing owned in this world yet: there is nothing to make shiny, so it is an ordinary capsule.
+        let first = try XCTUnwrap(CapsuleDrops.openKeepSquishing(world: "toyshop", roster: roster, state: &state, rng: &rng, alwaysShiny: true))
+        XCTAssertFalse(first.shiny)
+        let second = try XCTUnwrap(CapsuleDrops.openKeepSquishing(world: "toyshop", roster: roster, state: &state, rng: &rng, alwaysShiny: true))
+        XCTAssertTrue(second.shiny)
+        XCTAssertEqual(second.squishy.id, first.squishy.id, "the one squishy owned here is the one that turns shiny")
+    }
+
+    func testShiniesSurviveASaveAndOldSavesHaveNone() throws {
+        var state = CollectionState()
+        state.owned["peach-bun"] = 1
+        state.shiny["peach-bun"] = 1
+        let back = try JSONDecoder().decode(CollectionState.self, from: JSONEncoder().encode(state))
+        XCTAssertTrue(back.ownsShiny("peach-bun"))
+        let old = try JSONDecoder().decode(CollectionState.self, from: Data(#"{"owned": {"peach-bun": 1}}"#.utf8))
+        XCTAssertEqual(old.shinyCount, 0)
+        XCTAssertTrue(old.owns("peach-bun"))
+    }
+
+    func testMilestoneShelfGivesAWearableEveryTenthLevelAndCoinsOnceOwned() {
+        XCTAssertEqual(BuddyGifts.milestones.count, 24, "one for every tenth of the 240 Keep Squishing levels")
+        XCTAssertEqual(Set(BuddyGifts.milestones.map(\.id)).count, 24)
+        // Milestone prizes are never in the shop and have no price.
+        XCTAssertTrue(BuddyGifts.milestones.allSatisfy { $0.price == 0 && !BuddyGifts.all.contains($0) })
+        XCTAssertTrue(BuddyGifts.milestones.allSatisfy { gift in !BuddyGifts.all.contains { $0.id == gift.id } })
+        XCTAssertTrue(BuddyGifts.milestones.allSatisfy { BuddyGifts.categories.contains($0.category) })
+        XCTAssertNil(MilestoneShelf.slot(forLevel: 9))
+        XCTAssertEqual(MilestoneShelf.slot(forLevel: 10), 0)
+        XCTAssertEqual(MilestoneShelf.slot(forLevel: 240), 23)
+        var buddy = BuddyState()
+        XCTAssertNil(MilestoneShelf.prize(forLevel: 15, buddy: buddy))
+        let first = BuddyGifts.milestones[0]
+        XCTAssertEqual(MilestoneShelf.prize(forLevel: 10, buddy: buddy), .gift(first))
+        XCTAssertTrue(buddy.receive(first))
+        XCTAssertEqual(buddy.worn, [first], "a milestone prize can be worn like any gift")
+        // Next lap the same milestone gives coins, and the next one along is still a wearable.
+        XCTAssertEqual(MilestoneShelf.prize(forLevel: 10, buddy: buddy), .coins(MilestoneShelf.coinsWhenOwned))
+        XCTAssertEqual(MilestoneShelf.prize(forLevel: 20, buddy: buddy), .gift(BuddyGifts.milestones[1]))
+        // The free daily gift never hands one out.
+        for day in 1...60 {
+            let gift = BuddyGifts.inDailyGift(day: "2026-12-\(day)", installSeed: "seed", owned: [])
+            XCTAssertFalse(gift.map { BuddyGifts.milestones.contains($0) } ?? false)
+        }
+    }
+
+    func testTheDatePicksTheTwistOfTheWeekAndEveryThemeComesBackEveryEightWeeks() {
+        XCTAssertEqual(WeeklyTwist.themes.count, 8)
+        // Weeks start on Monday and count on across the new year, so the round of eight never skips.
+        XCTAssertEqual(WeeklyTwist.week(day: "2026-01-05"), 0)
+        XCTAssertEqual(WeeklyTwist.week(day: "2026-01-11"), 0)
+        XCTAssertEqual(WeeklyTwist.week(day: "2026-01-12"), 1)
+        XCTAssertEqual(WeeklyTwist.week(day: "2026-01-04"), -1)
+        XCTAssertEqual(WeeklyTwist.week(day: "2026-11-22"), 45)
+        XCTAssertEqual(WeeklyTwist.week(day: "2026-11-23"), 46)
+        XCTAssertEqual(WeeklyTwist.week(day: "2027-01-04"), 52)
+        XCTAssertEqual(WeeklyTwist.week(day: "2028-02-29"), 112)
+        XCTAssertNil(WeeklyTwist.week(day: "soon"))
+        XCTAssertEqual(WeeklyTwist.theme(day: "2026-01-05"), "keys")
+        XCTAssertEqual(WeeklyTwist.theme(day: "2026-11-22"), "floaters")
+        XCTAssertEqual(WeeklyTwist.theme(day: "2026-11-23"), "frozen")
+        XCTAssertEqual(WeeklyTwist.theme(day: "2026-01-04"), "grand-mix")
+        XCTAssertEqual(WeeklyTwist.theme(day: "2026-12-28"), WeeklyTwist.theme(day: "2027-01-03"), "one theme all week, over the new year too")
+        for week in -20...200 {
+            XCTAssertEqual(WeeklyTwist.theme(week: week), WeeklyTwist.theme(week: week + 8))
+            XCTAssertEqual(Set((0..<8).map { WeeklyTwist.theme(week: week + $0) }).count, 8, "all eight in any eight weeks")
+        }
+        XCTAssertEqual(WeeklyTwist.levelIndex(theme: "keys", board: 1), 1)
+        XCTAssertEqual(WeeklyTwist.levelIndex(theme: "grand-mix", board: 5), 40)
+        XCTAssertNil(WeeklyTwist.levelIndex(theme: "keys", board: 6))
+        XCTAssertEqual(WeeklyTwist.theme(levelIndex: 26), "floaters")
+        // One wearable and one sticker a theme; the wearables are never in the shop and never in the daily gift.
+        XCTAssertEqual(BuddyGifts.weekly.count, WeeklyTwist.themes.count)
+        XCTAssertEqual(Set(BuddyGifts.weekly.map(\.id)).count, 8)
+        XCTAssertEqual(Set(WeeklyTwist.themes.map(WeeklyTwist.sticker(theme:))).count, 8)
+        XCTAssertTrue(BuddyGifts.weekly.allSatisfy { gift in
+            gift.price == 0 && !BuddyGifts.all.contains { $0.id == gift.id } && !BuddyGifts.milestones.contains { $0.id == gift.id }
+        })
+        XCTAssertEqual(WeeklyTwist.gift(theme: "frozen").flatMap { BuddyGifts.gift($0.id) }, BuddyGifts.weekly[6])
+    }
+
+    func testWeeklyBoardsPayOnceAWeekAndAStickerIsNeverLostByMissingAWeek() throws {
+        var state = WeeklyState()
+        XCTAssertEqual(state.next(theme: "keys", week: 0), 1)
+        var prize = state.win(theme: "keys", board: 1, week: 0)
+        XCTAssertEqual(prize, WeeklyState.Prize(coins: WeeklyTwist.coins, sticker: false, bonus: 0))
+        // The same board again in the same week pays nothing.
+        XCTAssertEqual(state.win(theme: "keys", board: 1, week: 0), WeeklyState.Prize())
+        _ = state.win(theme: "keys", board: 2, week: 0)
+        _ = state.win(theme: "keys", board: 3, week: 0)
+        XCTAssertEqual(state.towardsSticker("keys"), 3)
+        XCTAssertEqual(state.next(theme: "keys", week: 0), 4)
+        // Another theme's week: its own boards, and the keys boards stay won.
+        XCTAssertEqual(state.next(theme: "vines", week: 1), 1)
+        XCTAssertEqual(state.win(theme: "vines", board: 1, week: 1).coins, WeeklyTwist.coins)
+        XCTAssertEqual(state.towardsSticker("keys"), 3)
+        // Eight weeks on the keys come back: the two boards still missing come first, and the fifth brings the sticker.
+        XCTAssertEqual(state.playedThisWeek(8), [])
+        XCTAssertEqual(state.next(theme: "keys", week: 8), 4)
+        XCTAssertFalse(state.win(theme: "keys", board: 4, week: 8).sticker)
+        prize = state.win(theme: "keys", board: 5, week: 8)
+        XCTAssertTrue(prize.sticker)
+        XCTAssertEqual(prize.coins, WeeklyTwist.coins)
+        XCTAssertTrue(state.hasSticker("keys"))
+        XCTAssertEqual(state.next(theme: "keys", week: 8), 1, "the other three can still be played for coins this week")
+        _ = state.win(theme: "keys", board: 1, week: 8)
+        _ = state.win(theme: "keys", board: 2, week: 8)
+        // All five played in a week with the sticker on the card: the bonus, and never a second sticker.
+        prize = state.win(theme: "keys", board: 3, week: 8)
+        XCTAssertEqual(prize.bonus, WeeklyTwist.coinsWhenOwned)
+        XCTAssertFalse(prize.sticker)
+        XCTAssertNil(state.next(theme: "keys", week: 8))
+        // Next time round the sticker is owned: coins a board, a bonus for all five, never a second sticker.
+        for board in 1...4 { XCTAssertEqual(state.win(theme: "keys", board: board, week: 16), WeeklyState.Prize(coins: WeeklyTwist.coins, sticker: false, bonus: 0)) }
+        XCTAssertEqual(state.win(theme: "keys", board: 5, week: 16), WeeklyState.Prize(coins: WeeklyTwist.coins, sticker: false, bonus: WeeklyTwist.coinsWhenOwned))
+        XCTAssertEqual(state.stickers, ["keys"])
+        // A bad board or theme changes nothing.
+        XCTAssertEqual(state.win(theme: "keys", board: 9, week: 24), WeeklyState.Prize())
+        XCTAssertEqual(state.win(theme: "nope", board: 1, week: 24), WeeklyState.Prize())
+        // It saves and loads, and an older save without it starts empty.
+        let back = try JSONDecoder().decode(WeeklyState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(back, state)
+        XCTAssertEqual(try JSONDecoder().decode(WeeklyState.self, from: Data("{}".utf8)), WeeklyState())
     }
 
     func testCapsulesHoldOnlyRaresAndUltras() {
