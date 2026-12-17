@@ -328,6 +328,15 @@ final class AppModel: ObservableObject {
             screen = .home
         case "map":
             screen = .map
+        case "shop":
+            // The purchase review pictures: a Buddy to shop for and a piggy bank ready to open.
+            update { p in
+                p.collection.totalCapsules = max(1, p.collection.totalCapsules)
+                p.piggy.add(forWin: 5200)
+            }
+            screen = .shop
+        case "settings":
+            screen = .settings
         case "book":
             screen = .book
         case "workshop", "workshop-child":
