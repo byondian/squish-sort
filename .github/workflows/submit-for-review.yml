@@ -2,9 +2,6 @@ name: Submit 1.0 for review
 # go 5 (Ian, 17 Dec 2026): submits the purchases and version 1.0 to App Review.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-rr0lct]
-    paths: ['.github/workflows/submit-for-review.yml']
 jobs:
   submit:
     runs-on: ubuntu-latest
