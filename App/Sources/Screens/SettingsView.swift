@@ -61,11 +61,16 @@ struct SettingsView: View {
                 }
                 Section {
                     if purchases.ownsRemoveAds {
-                        if AppModel.adsInBuild {
-                            Label("Ads removed. Thank you!", systemImage: "heart.fill")
-                        } else {
-                            Label("Workshop Pro is yours. Thank you!", systemImage: "heart.fill")
+                        Group {
+                            if AppModel.adsInBuild {
+                                Label("Ads removed. Thank you!", systemImage: "heart.fill")
+                            } else {
+                                Label("Workshop Pro is yours. Thank you!", systemImage: "heart.fill")
+                            }
                         }
+                        .foregroundStyle(thanks ? Theme.bubblegum : Theme.plum)
+                        .scaleEffect(thanks ? 1.08 : 1)
+                        .animation(.spring(response: 0.35, dampingFraction: 0.5), value: thanks)
                     } else {
                         Button {
                             if model.isGentleMode { gateFor = .buy } else { buy() }
@@ -73,9 +78,14 @@ struct SettingsView: View {
                             HStack {
                                 if AppModel.adsInBuild { Text("Remove Ads") } else { Text("Workshop Pro") }
                                 Spacer()
-                                Text(purchases.product?.displayPrice ?? "").foregroundStyle(.secondary)
+                                if purchases.busy {
+                                    ProgressView()
+                                } else {
+                                    Text(purchases.product?.displayPrice ?? "").foregroundStyle(.secondary)
+                                }
                             }
                         }
+                        .disabled(purchases.busy)
                     }
                     Button("Restore purchases") { Task { await purchases.restore() } }
                 } footer: {
@@ -165,7 +175,11 @@ struct SettingsView: View {
     }
 
     private func buy() {
-        Task { thanks = await purchases.buy() }
+        Task {
+            let bought = await purchases.buy()
+            if bought { model.sounds.play("unlock_new") }
+            thanks = bought
+        }
     }
 
     /// A slider row: name, then the slider with a quiet and a loud mark.

@@ -22,6 +22,8 @@ final class PurchaseService: ObservableObject {
     var onStarter: ((UInt64) -> Void)?
     var onPiggy: ((UInt64) -> Void)?
     @Published private(set) var ownsRemoveAds: Bool
+    /// A purchase is under way: buttons show a spinner at once instead of waiting silently.
+    @Published private(set) var busy = false
     var onChange: ((Bool) -> Void)?
     private var updates: Task<Void, Never>?
 
@@ -63,13 +65,16 @@ final class PurchaseService: ObservableObject {
 
     @discardableResult
     func buy() async -> Bool {
-        guard let product else { return false }
+        guard let product, !busy else { return false }
+        busy = true
+        defer { busy = false }
         do {
             switch try await product.purchase() {
             case .success(let verification):
                 if case .verified(let t) = verification {
-                    await t.finish()
+                    // Unlock as soon as Apple's answer is verified; finishing the transaction can follow.
                     set(true)
+                    await t.finish()
                     return true
                 }
                 return false
@@ -85,6 +90,9 @@ final class PurchaseService: ObservableObject {
 
     @discardableResult
     func buyCoins(_ product: Product) async -> Bool {
+        guard !busy else { return false }
+        busy = true
+        defer { busy = false }
         do {
             if case .success(let verification) = try await product.purchase(),
                case .verified(let t) = verification, onCoins != nil {
@@ -99,6 +107,9 @@ final class PurchaseService: ObservableObject {
     /// The starter pack or the piggy bank. Credited once by transaction id, like a coin pack.
     @discardableResult
     func buyExtra(_ product: Product) async -> Bool {
+        guard !busy else { return false }
+        busy = true
+        defer { busy = false }
         do {
             if case .success(let verification) = try await product.purchase(),
                case .verified(let t) = verification, onStarter != nil, onPiggy != nil {

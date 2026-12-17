@@ -56,10 +56,11 @@ struct ShopView: View {
                             HStack {
                                 Text("\(Coins.pack(for: product.id)?.coins ?? 0) coins")
                                 Spacer()
-                                Text(product.displayPrice)
+                                if purchases.busy { ProgressView() } else { Text(product.displayPrice) }
                             }
                         }
                         .buttonStyle(SquishButtonStyle(fill: .white, text: Theme.plum))
+                        .disabled(purchases.busy)
                     }
                     Text("Win levels to earn coins too: \(model.config.coins.winBase) a win, \(model.config.coins.winBase + model.config.coins.threeStarBonus) with three stars.")
                         .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.6))
