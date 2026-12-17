@@ -1,4 +1,4 @@
-#if !KIDS
+#if !KIDS && !NOADS
 import AppTrackingTransparency
 #endif
 import Foundation
@@ -468,6 +468,16 @@ final class AppModel: ObservableObject {
         return index + 1 + (index >= storyLevelCount ? progress.endlessLaps * endlessCount : 0)
     }
 
+    /// False in a build with no ad SDK at all: the kids app, and the ads-free App Store build
+    /// (TestFlight workflow, "no_ads" on: no Google code, no tracking prompt, no "Remove Ads" name).
+    static var adsInBuild: Bool {
+        #if KIDS || NOADS
+        return false
+        #else
+        return true
+        #endif
+    }
+
     /// The creator build (TestFlight workflow, "creator" on) is for partners who film the game before
     /// launch: it has no tester tools and shows no ads at all, so no test ad ends up in a video.
     static func forThisBuild(_ config: GameConfig) -> GameConfig {
@@ -483,7 +493,7 @@ final class AppModel: ObservableObject {
         kids.mysteryBagEnabled = false
         kids.event = nil
         return kids
-        #elseif CREATOR
+        #elseif CREATOR || NOADS
         var quiet = config
         quiet.adsEnabled = false
         return quiet
@@ -1457,15 +1467,15 @@ final class AppModel: ObservableObject {
     /// Waiting: the box is there today. Ready: it can be opened right now (a video is loaded if one is needed).
     var dailyGiftWaiting: Bool {
         guard buddyActive, progress.dailyGiftDay != today else { return false }
-        if isGentleMode { return true }
+        if isGentleMode || !AppModel.adsInBuild { return true }
         return progress.optInAds.canWatch(today: today, cap: config.optInAdsPerDay) && (ownsRemoveAds || config.adsEnabled)
     }
 
     var dailyGiftReady: Bool {
-        dailyGiftWaiting && (isGentleMode || canOptIn(.dailyGift))
+        dailyGiftWaiting && (isGentleMode || !AppModel.adsInBuild || canOptIn(.dailyGift))
     }
 
-    var dailyGiftNeedsVideo: Bool { !isGentleMode && !ownsRemoveAds }
+    var dailyGiftNeedsVideo: Bool { !isGentleMode && !ownsRemoveAds && AppModel.adsInBuild }
 
     func takeDailyGift() {
         guard dailyGiftReady else { return }
@@ -1485,7 +1495,7 @@ final class AppModel: ObservableObject {
             self.haptics.win()
             self.say("treat")
         }
-        if isGentleMode { grant() } else { optIn(.dailyGift, granted: grant) }
+        if isGentleMode || !AppModel.adsInBuild { grant() } else { optIn(.dailyGift, granted: grant) }
     }
 
     /// Re-derived from the current storefront every time (unknown storefront = strictest).
@@ -2078,7 +2088,7 @@ final class AppModel: ObservableObject {
 
     // MARK: - Ads
 
-    #if KIDS
+    #if KIDS || NOADS
     private var trackingAllowed: Bool { false }
     #else
     private var trackingAllowed: Bool { ATTrackingManager.trackingAuthorizationStatus == .authorized }
@@ -2103,7 +2113,7 @@ final class AppModel: ObservableObject {
     /// Called when a board comes on screen. From level 7 the explainer line
     /// shows once, and its button leads to Apple's prompt.
     func levelStarted(number: Int) {
-        guard !AppModel.isUITesting,
+        guard !AppModel.isUITesting, AppModel.adsInBuild,
               AdPolicy.shouldAskTracking(profile: progress.age, storefront: storefront, levelStarting: number,
                                          alreadyAsked: progress.trackingAsked) else { return }
         trackingExplainer = true
@@ -2113,7 +2123,7 @@ final class AppModel: ObservableObject {
         guard trackingExplainer else { return }
         trackingExplainer = false
         update { $0.trackingAsked = true }
-        #if !KIDS
+        #if !KIDS && !NOADS
         Task {
             _ = await ATTrackingManager.requestTrackingAuthorization()
             ads.update(policy: currentAdPolicy)

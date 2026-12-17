@@ -10993,6 +10993,138 @@
     },
     "—": {
       "shouldTranslate": false
+    },
+    "Comes with Workshop Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワークショップProについてきます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "워크숍 Pro에 포함되어 있어요"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含在「工坊 Pro」中"
+          }
+        }
+      }
+    },
+    "Gentle mode: purchases behind a grown-up check, no offers, no countdowns.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "やさしいモード：購入はおとなの確認つき、おすすめ表示なし、カウントダウンなし。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "순한 모드: 구매는 어른 확인 후, 제안 없음, 카운트다운 없음."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫和模式：購買需大人確認、沒有推銷、沒有倒數計時。"
+          }
+        }
+      }
+    },
+    "What year were you born? This helps us pick the right settings for you.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何年生まれですか？あなたに合った設定にするために使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "몇 년에 태어났나요? 알맞은 설정을 고르는 데 사용해요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你是哪一年出生的？這能幫助我們選擇適合你的設定。"
+          }
+        }
+      }
+    },
+    "Workshop Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワークショップPro"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "워크숍 Pro"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工坊 Pro"
+          }
+        }
+      }
+    },
+    "Workshop Pro is yours. Thank you!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワークショップProを手に入れたよ。ありがとう！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "워크숍 Pro를 얻었어요. 고마워요!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工坊 Pro 是你的了，謝謝！"
+          }
+        }
+      }
+    },
+    "Workshop Pro opens every Workshop part, the Mixer, patterns and drawing, plus 3 free hints a day. Squishies are never for sale.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワークショップProで、ワークショップのパーツ全部、ミキサー、もよう、お絵かきが使えて、毎日ヒントが3回無料になります。スクイーズは販売していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "워크숍 Pro로 워크숍의 모든 부품, 믹서, 무늬, 그리기를 쓸 수 있고, 매일 힌트 3개가 무료예요. 스퀴시는 판매하지 않아요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工坊 Pro 可開啟工坊所有零件、混色器、圖案和畫畫，每天還有 3 次免費提示。軟軟絕不販售。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

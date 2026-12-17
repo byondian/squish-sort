@@ -61,13 +61,17 @@ struct SettingsView: View {
                 }
                 Section {
                     if purchases.ownsRemoveAds {
-                        Label("Ads removed. Thank you!", systemImage: "heart.fill")
+                        if AppModel.adsInBuild {
+                            Label("Ads removed. Thank you!", systemImage: "heart.fill")
+                        } else {
+                            Label("Workshop Pro is yours. Thank you!", systemImage: "heart.fill")
+                        }
                     } else {
                         Button {
                             if model.isGentleMode { gateFor = .buy } else { buy() }
                         } label: {
                             HStack {
-                                Text("Remove Ads")
+                                if AppModel.adsInBuild { Text("Remove Ads") } else { Text("Workshop Pro") }
                                 Spacer()
                                 Text(purchases.product?.displayPrice ?? "").foregroundStyle(.secondary)
                             }
@@ -75,7 +79,11 @@ struct SettingsView: View {
                     }
                     Button("Restore purchases") { Task { await purchases.restore() } }
                 } footer: {
-                    Text("Remove Ads stops forced ads. Squishies are never for sale.")
+                    if AppModel.adsInBuild {
+                        Text("Remove Ads stops forced ads. Squishies are never for sale.")
+                    } else {
+                        Text("Workshop Pro opens every Workshop part, the Mixer, patterns and drawing, plus 3 free hints a day. Squishies are never for sale.")
+                    }
                 }
                 Section {
                     if model.isGentleMode {
@@ -85,7 +93,11 @@ struct SettingsView: View {
                         Button("Set up for a child") { model.switchToGentleMode() }
                     }
                 } footer: {
-                    Text("Gentle mode: fewer, child-safe ads, purchases behind a grown-up check, no countdowns.")
+                    if AppModel.adsInBuild {
+                        Text("Gentle mode: fewer, child-safe ads, purchases behind a grown-up check, no countdowns.")
+                    } else {
+                        Text("Gentle mode: purchases behind a grown-up check, no offers, no countdowns.")
+                    }
                 }
                 Section {
                     if model.showsPrivacyChoices {

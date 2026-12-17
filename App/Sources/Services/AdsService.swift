@@ -1,4 +1,4 @@
-#if !KIDS
+#if !KIDS && !NOADS
 import GoogleMobileAds
 import SwiftUI
 import UIKit
@@ -192,7 +192,8 @@ final class AdsService: NSObject, ObservableObject, FullScreenContentDelegate {
 import SwiftUI
 import SquishPolicy
 
-/// Squishy Workshop (the Kids category app) has no ads and no ad SDK at all: nothing is linked,
+/// Squishy Workshop (the Kids category app) and the ads-free App Store build (NOADS) have no ads
+/// and no ad SDK at all: nothing is linked,
 /// nothing is loaded, and every call here does nothing.
 @MainActor
 final class AdsService: ObservableObject {
