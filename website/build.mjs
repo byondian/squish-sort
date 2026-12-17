@@ -78,11 +78,13 @@ function bar(code, slug = '') {
 <nav aria-label="Main"><a class="hide-s" href="${href(code)}#play">${esc(t.nav.demo)}</a><a class="hide-s" href="${href(code, 'parents')}">${esc(t.nav.parents)}</a><a href="${href(code, 'support')}">${esc(t.nav.support)}</a>
 <details class="lang"><summary aria-label="${esc(t.nav.language)}">🌐 ${L(code).label}</summary><div class="lang-pop"><input type="search" class="lang-q" placeholder="${esc(t.nav.findLanguage)}" aria-label="${esc(t.nav.findLanguage)}" autocomplete="off" hidden><ul>${langs}</ul></div></details></nav></header>`;
 }
-function footer(code) {
+function footer(code, { kids = false } = {}) {
   const t = T[code];
+  // Kids app pages never link to the Squishy Shop (shopping links stay off pages aimed at children).
+  const shopLi = kids ? '' : `<li><a href="${href(code, 'shop')}">${esc(t.footer.links.shop)}</a></li>`;
   const legal = SITE.legalPages.map(s => `<li><a href="${href(code, s)}">${esc(t.legalNames[s][0])}</a></li>`).join('');
   return `<footer><div class="foot">
-<div><h4>${esc(t.footer.game)}</h4><ul style="columns:1"><li><a href="${href(code)}">${esc(t.footer.links.home)}</a></li><li><a href="${href(code)}#play">${esc(t.footer.links.demo)}</a></li><li><a href="${href(code, 'support')}">${esc(t.footer.links.support)}</a></li><li><a href="${href(code, 'shop')}">${esc(t.footer.links.shop)}</a></li><li><a href="${href(wsCode(code), 'workshop')}"${wsCode(code) === code ? '' : ' lang="en"'}>${esc(WS[wsCode(code)].name)}</a></li><li><a href="${href('en', 'partners')}"${code === 'en' ? '' : ' lang="en"'}>Partner with us</a></li></ul></div>
+<div><h4>${esc(t.footer.game)}</h4><ul style="columns:1"><li><a href="${href(code)}">${esc(t.footer.links.home)}</a></li><li><a href="${href(code)}#play">${esc(t.footer.links.demo)}</a></li><li><a href="${href(code, 'support')}">${esc(t.footer.links.support)}</a></li>${shopLi}<li><a href="${href(wsCode(code), 'workshop')}"${wsCode(code) === code ? '' : ' lang="en"'}>${esc(WS[wsCode(code)].name)}</a></li><li><a href="${href('en', 'partners')}"${code === 'en' ? '' : ' lang="en"'}>Partner with us</a></li></ul></div>
 <div><h4>${esc(t.footer.legal)}</h4><ul>${legal}<li><a href="${href(code, 'legal')}">${esc(t.footer.links.legalHub)}</a></li></ul></div>
 </div><p class="fine">${esc(t.footer.fine)}</p></footer>`;
 }
@@ -302,7 +304,7 @@ function workshopPage(code) {
 <h2>${esc(W.grown)}</h2><ul>${W.parents.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
 <p><a class="btn soft" href="${href(code, 'workshop/privacy')}">${esc(W.privacy)} →</a></p>
 <h2>${esc(W.bigger)}</h2><p>${esc(W.older)} <a href="${href(code)}">${esc(W.meet)} →</a></p>
-</main>` + footer(code) + end();
+</main>` + footer(code, { kids: true }) + end();
 }
 function workshopPrivacy(code) {
   const t = T[code];
@@ -312,7 +314,7 @@ function workshopPrivacy(code) {
   const { html } = md(m[2], vars(code));
   return head(code, { title: meta.title, description: meta.description, slug: 'workshop/privacy', canon: href(code, 'workshop/privacy') }) + bar(code) + `
 <main id="main" class="doc"><img class="peek" src="/assets/sq/snooze.webp" alt="" width="120" height="120">
-<h1>${esc(meta.title)}</h1><p class="meta">${esc(t.doc.updated)}: ${SITE.updated}</p>${html}</main>` + footer(code) + end();
+<h1>${esc(meta.title)}</h1><p class="meta">${esc(t.doc.updated)}: ${SITE.updated}</p>${html}</main>` + footer(code, { kids: true }) + end();
 }
 function notFound() {
   const t = T.en.notFound;
