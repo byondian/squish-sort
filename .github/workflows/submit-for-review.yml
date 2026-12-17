@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-rr0lct]
-    paths: ['.github/workflows/submit-for-review.yml', 'scripts/submit_for_review.py']
+    paths: ['.github/workflows/submit-for-review.yml']
 jobs:
   submit:
     runs-on: ubuntu-latest
