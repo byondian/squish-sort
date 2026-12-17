@@ -12,6 +12,7 @@ struct ShopView: View {
     var body: some View {
         VStack(spacing: 0) {
             TopBar(title: "Shop")
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     HStack {
@@ -20,7 +21,32 @@ struct ShopView: View {
                     }
                     .foregroundStyle(Theme.plum)
 
-                    Text("Coins").font(Theme.title(20)).foregroundStyle(Theme.plum)
+                    // What is in the shop, at a glance: one tap jumps to each part.
+                    // The most fun things come first; board themes come last.
+                    HStack(spacing: 8) {
+                        if model.buddyActive { jump("Buddy gifts", "gift.fill", "gifts", proxy) }
+                        jump("Coins", "circle.circle.fill", "coins", proxy)
+                        jump("Themes", "paintpalette.fill", "themes", proxy)
+                    }
+
+                    if model.buddyActive {
+                        Text("Gifts for your Buddy").font(Theme.title(20)).foregroundStyle(Theme.plum).id("gifts")
+                        Text("Your Buddy keeps every gift and wears it. Tap one it has to put it on or take it off.")
+                            .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.6))
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
+                            // Gifts it can have now come first, so the shop opens on something to buy.
+                            ForEach(sortedGifts) { gift in giftCard(gift) }
+                            // Milestone prizes from Keep Squishing are never for sale: only the ones it has won show.
+                            ForEach(BuddyGifts.milestones.filter { model.progress.buddy.owns($0) }) { gift in giftCard(gift) }
+                            // The same for the glasses that come with a Twist of the week sticker.
+                            ForEach(BuddyGifts.weekly.filter { model.progress.buddy.owns($0) }) { gift in giftCard(gift) }
+                        }
+                        buddyItem(.treat, "Treat", "birthday.cake.fill")
+                        Text("Hearts teach your Buddy tricks and help it grow. Every level you win gives a free treat. Just for fun.")
+                            .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.6))
+                    }
+
+                    Text("Coins").font(Theme.title(20)).foregroundStyle(Theme.plum).id("coins")
                     Text("Coins are saved on this device only.")
                         .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.6))
                     ForEach(purchases.coinProducts, id: \.id) { product in
@@ -39,29 +65,13 @@ struct ShopView: View {
                         .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.6))
                     if model.offersAllowed { extras }
 
-                    Text("Board themes").font(Theme.title(20)).foregroundStyle(Theme.plum)
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    Text("Board themes").font(Theme.title(20)).foregroundStyle(Theme.plum).id("themes")
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         ForEach(BoardTheme.allCases.filter { $0 != .gold || model.progress.ownedThemes.contains($0.rawValue) }) { theme in
                             themeCard(theme)
                         }
                     }
-                    if model.buddyActive {
-                        Text("For your Buddy").font(Theme.title(20)).foregroundStyle(Theme.plum)
-                        buddyItem(.treat, "Treat", "birthday.cake.fill")
-                        Text("Hearts teach your Buddy tricks and help it grow. Every level you win gives a free treat. Just for fun.")
-                            .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.6))
-                        Text("Gifts to keep").font(Theme.title(20)).foregroundStyle(Theme.plum)
-                        Text("Your Buddy keeps every gift and wears it. Tap one it has to put it on or take it off.")
-                            .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.6))
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
-                            ForEach(BuddyGifts.all) { gift in giftCard(gift) }
-                            // Milestone prizes from Keep Squishing are never for sale: only the ones it has won show.
-                            ForEach(BuddyGifts.milestones.filter { model.progress.buddy.owns($0) }) { gift in giftCard(gift) }
-                            // The same for the glasses that come with a Twist of the week sticker.
-                            ForEach(BuddyGifts.weekly.filter { model.progress.buddy.owns($0) }) { gift in giftCard(gift) }
-                        }
-                    }
-                    Text("Coins buy hints, shuffles and themes. Squishies are earned by playing and are never for sale.")
+                    Text("Coins buy hints, shuffles, gifts and themes. Squishies are earned by playing and are never for sale.")
                         .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.6))
                     if model.storefront.uppercased() == "KOR" || model.language == "ko" {
                         // Korea: a minor can cancel a purchase made without a guardian's consent, and the shop says so.
@@ -72,7 +82,9 @@ struct ShopView: View {
                 }
                 .padding(16)
             }
+            }
         }
+        .onAppear { model.shopVisited = true }
         .background(Theme.marshmallow.ignoresSafeArea())
         .sheet(item: $gateProduct, onDismiss: {
             // The purchase sheet waits until the gate has finished closing.
@@ -134,6 +146,30 @@ struct ShopView: View {
             .background(RoundedRectangle(cornerRadius: 20).fill(.white))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.plum.opacity(0.12), lineWidth: 2))
         }
+    }
+
+    /// Gifts it can have now first (cheapest first), then the ones still to save up for, then the ones it has.
+    private var sortedGifts: [BuddyGift] {
+        let buddy = model.progress.buddy
+        let balance = model.progress.wallet.balance
+        func rank(_ g: BuddyGift) -> Int { buddy.owns(g) ? 2 : (balance >= g.price ? 0 : 1) }
+        return BuddyGifts.all.enumerated().sorted { a, b in
+            let ra = rank(a.element), rb = rank(b.element)
+            if ra != rb { return ra < rb }
+            if ra < 2, a.element.price != b.element.price { return a.element.price < b.element.price }
+            return a.offset < b.offset
+        }.map(\.element)
+    }
+
+    private func jump(_ title: LocalizedStringKey, _ icon: String, _ id: String, _ proxy: ScrollViewProxy) -> some View {
+        Button { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(id, anchor: .top) } } label: {
+            Label(title, systemImage: icon).font(Theme.body(14)).lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 12).frame(height: 36).frame(maxWidth: .infinity)
+                .background(Capsule().fill(.white))
+                .overlay(Capsule().stroke(Theme.plum.opacity(0.12), lineWidth: 2))
+        }
+        .buttonStyle(PressSquish())
+        .foregroundStyle(Theme.plum)
     }
 
     private func buddyItem(_ item: Coins.Item, _ title: LocalizedStringKey, _ icon: String) -> some View {
@@ -199,9 +235,9 @@ struct ShopView: View {
             VStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(LinearGradient(colors: theme.colors, startPoint: .top, endPoint: .bottom))
-                    .frame(height: 70)
+                    .frame(height: 44)
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(selected ? Theme.bubblegum : Theme.plum.opacity(0.15), lineWidth: selected ? 4 : 2))
-                Text(theme.name).font(Theme.body(15))
+                Text(theme.name).font(Theme.body(13)).lineLimit(1).minimumScaleFactor(0.7)
                 if owned {
                     Text(selected ? "In use" : "Use").font(Theme.body(13)).opacity(0.7)
                 } else if theme == .gold {

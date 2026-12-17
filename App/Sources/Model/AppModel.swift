@@ -146,6 +146,16 @@ final class AppModel: ObservableObject {
     @Published var buddySays: String?
     /// A trick the Buddy should do now on Home (1 spin, 2 flip, 3 dance). Home clears it.
     @Published var trickToShow: Int?
+    /// The shop has been opened since the app started: Home stops nudging towards it.
+    @Published var shopVisited = false
+
+    /// Home's coin counter wiggles with a bag when the coins already buy a gift the Buddy hasn't got.
+    /// Never in gentle mode (no nudges for younger players), and only until the shop is opened.
+    var shopNudge: Bool {
+        guard !isGentleMode, buddyActive, !shopVisited else { return false }
+        let balance = progress.wallet.balance
+        return BuddyGifts.all.contains { !progress.buddy.owns($0) && balance >= $0.price }
+    }
     /// The trick Home is teaching right now: everything else dims until the player has done it once.
     @Published var trickTeaching: Int?
     /// The trigger of the line being said ("joke", "fact", "poke", ...).

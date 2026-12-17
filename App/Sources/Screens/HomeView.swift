@@ -5,6 +5,8 @@ import SquishPolicy
 /// the next level, then the Collection and the Mystery Bag. Nothing here pops up by itself.
 struct HomeView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotionHome
+    @State private var shopWiggle = false
     @State private var coinGate = false
     @State private var coinGatePassed = false
     @State private var wobble = false
@@ -136,6 +138,16 @@ struct HomeView: View {
                     }
                 }
                 .scaleEffect(coinsLanded && coinsFlying ? 1.12 : 1)
+                // Show, don't tell: enough coins for a new Buddy gift, so the counter wiggles with a shop bag.
+                .overlay(alignment: .topTrailing) {
+                    if model.shopNudge {
+                        Image(systemName: "bag.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 20, height: 20).background(Circle().fill(Theme.bubblegum))
+                            .offset(x: 8, y: -8)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .rotationEffect(.degrees(model.shopNudge && shopWiggle ? 3 : 0))
                 // The same inset on both ends: the coin on the left, the plus (or the number) on the right.
                 .padding(.leading, 11).padding(.trailing, model.isGentleMode ? 14 : 11).frame(height: HomeView.barHeight)
                 .background(Capsule().fill(.white))
@@ -146,6 +158,9 @@ struct HomeView: View {
                 ParentalGate(onPass: { coinGatePassed = true; coinGate = false }, onCancel: { coinGate = false })
             }
             .accessibilityIdentifier("home-coins")
+            .onAppear {
+                if !reduceMotionHome { withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { shopWiggle = true } }
+            }
             stampPill
             Spacer(minLength: 0)
             // The festive door: a side world. No countdown anywhere.
@@ -429,28 +444,57 @@ private extension View {
     }
 }
 
-/// 24 little doors, 1 to 24 December. Every door up to today can be opened once,
+/// The advent calendar: 24 little doors, 1 to 24 December. Every door up to today can be opened once,
 /// so missed days are caught up. Fixed rewards, no ad, no streak.
+/// Show, don't tell: the doors look like doors, the ones that can open glow and wiggle, a hand points
+/// at the first one until a door has been opened this season, and an open door shows what was inside.
 struct AdventShelf: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var said: LocalizedStringKey?
+    @State private var wiggle = false
+    @State private var handBob = false
+
+    private static let doorRed = Color(hex: 0xD8434F)
+    private static let doorGreen = Color(hex: 0x2E8B6A)
+    private static let gold = Color(hex: 0xF6C744)
 
     var body: some View {
-        VStack(spacing: 6) {
-            if let said {
-                Text(said).font(Theme.body(14)).foregroundStyle(Theme.plum)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+        let firstReady = (1...Advent.doors).first(where: { canOpen($0) })
+        // The hand shows until the first door of the season has been opened.
+        let handDay = model.adventOpened.isEmpty ? firstReady : nil
+        VStack(spacing: 2) {
+            HStack(spacing: 6) {
+                Image(systemName: "gift.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Self.doorRed)
+                if let said {
+                    Text(said).font(Theme.body(14)).foregroundStyle(Theme.plum)
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                } else {
+                    Text("Advent calendar").font(Theme.title(14)).foregroundStyle(Theme.plum)
+                    if firstReady != nil {
+                        Text("Tap a glowing door!").font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.65))
+                    }
+                }
             }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityElement(children: .combine)
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(1...Advent.doors, id: \.self) { day in door(day).id(day) }
+                        ForEach(1...Advent.doors, id: \.self) { day in door(day, hand: day == handDay).id(day) }
                     }
-                    .padding(.horizontal, 4).padding(.vertical, 4)
+                    .padding(.horizontal, 6).padding(.top, 6)
+                    .padding(.bottom, handDay != nil ? 30 : 6)
                 }
                 .onAppear {
-                    // Start at the first door that can still be opened.
-                    if let first = (1...Advent.doors).first(where: { canOpen($0) }) { proxy.scrollTo(first, anchor: .leading) }
+                    // Start at the first door that can still be opened, or today's door.
+                    if let day = firstReady ?? (model.adventDoors > 0 ? min(model.adventDoors, Advent.doors) : nil) {
+                        proxy.scrollTo(day, anchor: .leading)
+                    }
+                    if !reduceMotion {
+                        withAnimation(.easeInOut(duration: 0.35).repeatForever(autoreverses: true)) { wiggle = true }
+                        withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { handBob = true }
+                    }
                 }
             }
         }
@@ -461,28 +505,58 @@ struct AdventShelf: View {
         day <= model.adventDoors && !model.adventOpened.contains(day)
     }
 
-    private func door(_ day: Int) -> some View {
+    private func door(_ day: Int, hand: Bool) -> some View {
         let opened = model.adventOpened.contains(day)
         let ready = canOpen(day)
         return Button {
-            guard let reward = model.openAdventDoor(day) else { return }
+            let opened = withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { model.openAdventDoor(day) }
+            guard let reward = opened else { return }
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { said = text(for: reward) }
         } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(opened ? Color.white.opacity(0.5) : (ready ? Theme.bubblegum : Theme.mint.opacity(0.6)))
-                if opened {
-                    Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.plum.opacity(0.4))
-                } else {
-                    Text(verbatim: "\(day)").font(Theme.title(18)).foregroundStyle(ready ? .white : Theme.plum.opacity(0.5))
+                // Behind the door: what was inside.
+                RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0xFFF6EA))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Self.gold.opacity(0.7), lineWidth: 2))
+                Text(verbatim: icon(for: Advent.reward(day: day, rules: model.config.coins))).font(.system(size: 22))
+                    .opacity(opened ? 1 : 0)
+                // The door itself, swung open once it has been opened.
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(ready || opened ? Self.doorRed : Self.doorGreen.opacity(0.55))
+                    RoundedRectangle(cornerRadius: 7)
+                        .stroke(Color.white.opacity(0.45), lineWidth: 1.5).padding(4)
+                    Text(verbatim: "\(day)").font(Theme.title(17))
+                        .foregroundStyle(ready ? Self.gold : Color.white.opacity(0.75))
+                    Circle().fill(Self.gold).frame(width: 5, height: 5).offset(x: 13, y: 8)
                 }
+                .rotation3DEffect(.degrees(opened ? -78 : 0), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.6)
+                .opacity(opened ? 0.85 : 1)
             }
             .frame(width: 44, height: 52)
+            .shadow(color: ready ? Self.gold.opacity(0.9) : .clear, radius: ready ? 7 : 0)
+            .rotationEffect(.degrees(ready && wiggle ? 4 : ready ? -4 : 0))
             .scaleEffect(ready ? 1.06 : 1)
+            .overlay(alignment: .bottom) {
+                if hand {
+                    Image(systemName: "hand.point.up.left.fill").font(.system(size: 22))
+                        .foregroundStyle(Theme.plum)
+                        .offset(x: 10, y: handBob ? 30 : 24)
+                        .allowsHitTesting(false)
+                }
+            }
         }
         .buttonStyle(.plain)
         .disabled(!ready)
         .accessibilityLabel(Text("Door \(day)"))
+    }
+
+    private func icon(for reward: Advent.Reward) -> String {
+        switch reward {
+        case .coins: return "🪙"
+        case .treats: return "🧁"
+        case .capsuleStep: return "✨"
+        case .christmasCapsule: return "🎁"
+        }
     }
 
     private func text(for reward: Advent.Reward) -> LocalizedStringKey {
