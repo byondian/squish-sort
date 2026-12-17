@@ -33,21 +33,7 @@ print("Selected build:", build and build["attributes"]["version"])
 if not build or build["attributes"]["version"] != BUILD:
     sys.exit("Build 31 is not selected; stopping")
 
-failed = []
-for iid in IAPS:
-    iap = call("GET", f"/v2/inAppPurchases/{iid}")["data"]["attributes"]
-    print("IAP", iid, iap.get("productId"), iap.get("state"))
-    if iap.get("state") in ("WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"):
-        continue
-    try:
-        call("POST", "/v1/inAppPurchaseSubmissions", {"data": {"type": "inAppPurchaseSubmissions",
-             "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iid}}}}})
-        print("  submitted")
-    except urllib.error.HTTPError:
-        failed.append(iid)
-if failed:
-    sys.exit(f"Purchases not accepted: {failed}; version NOT submitted")
-
+# First purchases must go in with the version: put the version in a draft submission first.
 subs = call("GET", f"/v1/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
 if subs:
     sub = subs[0]; print("Reusing review submission", sub["id"])
@@ -61,6 +47,21 @@ if not any(((i.get("relationships") or {}).get("appStoreVersion") or {}).get("da
          "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
                            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}})
     print("Added version 1.0 to the submission")
+failed = []
+for iid in IAPS:
+    iap = call("GET", f"/v2/inAppPurchases/{iid}")["data"]["attributes"]
+    print("IAP", iid, iap.get("productId"), iap.get("state"))
+    if iap.get("state") in ("WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"):
+        continue
+    try:
+        call("POST", "/v1/inAppPurchaseSubmissions", {"data": {"type": "inAppPurchaseSubmissions",
+             "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iid}}}}})
+        print("  submitted")
+    except urllib.error.HTTPError:
+        failed.append(iid)
+if failed:
+    sys.exit(f"Purchases not accepted: {failed}; NOT submitted (draft submission left open)")
+
 r = call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}})
 print("Submission state:", r["data"]["attributes"].get("state"))
 for iid in IAPS:
