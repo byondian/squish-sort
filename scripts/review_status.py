@@ -31,3 +31,4 @@ for s in call("GET", f"/v1/reviewSubmissions?filter[app]={APP_ID}&filter[platfor
 for iid in IAPS:
     a = call("GET", f"/v2/inAppPurchases/{iid}")["data"]["attributes"]
     print("IAP", a.get("productId"), a.get("state"))
+# checked after Ian's submit, 17 Dec 11:47 UTC
