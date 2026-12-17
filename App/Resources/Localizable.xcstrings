@@ -11148,28 +11148,6 @@
         }
       }
     },
-    "Tap a glowing door!": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "光っているとびらをタップ！"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "빛나는 문을 눌러 봐!"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "點一下發光的門！"
-          }
-        }
-      }
-    },
     "Buddy gifts": {
       "localizations": {
         "ja": {
@@ -11254,6 +11232,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "金幣可以買提示、洗牌、禮物和主題。軟軟只能靠玩遊戲獲得，絕不販售。"
+          }
+        }
+      }
+    },
+    "Tap the door!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "とびらをタップ！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문을 눌러 봐!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下門！"
+          }
+        }
+      }
+    },
+    "More doors to open!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだあけられるとびらがあるよ！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열 수 있는 문이 더 있어!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還有門可以打開！"
+          }
+        }
+      }
+    },
+    "Next door tomorrow": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つぎのとびらはあした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 문은 내일 열려"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一扇門明天開"
+          }
+        }
+      }
+    },
+    "Earlier door": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まえのとびら"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 문"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前一扇門"
+          }
+        }
+      }
+    },
+    "Later door": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つぎのとびら"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 문"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後一扇門"
           }
         }
       }

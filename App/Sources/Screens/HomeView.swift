@@ -444,103 +444,120 @@ private extension View {
     }
 }
 
-/// The advent calendar: 24 little doors, 1 to 24 December. Every door up to today can be opened once,
-/// so missed days are caught up. Fixed rewards, no ad, no streak.
-/// Show, don't tell: the doors look like doors, the ones that can open glow and wiggle, a hand points
-/// at the first one until a door has been opened this season, and an open door shows what was inside.
+/// The advent calendar: one door at a time, 1 to 24 December. Every door up to today can be opened
+/// once, so missed days are caught up. Fixed rewards, no ad, no streak.
+/// Ian (17 Dec): show only the door that is waiting, with arrows to step to the other doors
+/// that are still to open. Show, don't tell: the door glows and wiggles while it can open, a hand
+/// points at it until a door has been opened this season, and an open door shows what was inside.
 struct AdventShelf: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var said: LocalizedStringKey?
     @State private var wiggle = false
     @State private var handBob = false
+    /// The door on show. Nil means "the first one still to open, or today's".
+    @State private var picked: Int?
 
     private static let doorRed = Color(hex: 0xD8434F)
     private static let doorGreen = Color(hex: 0x2E8B6A)
     private static let gold = Color(hex: 0xF6C744)
 
+    private var available: Int { min(model.adventDoors, Advent.doors) }
+    private var waiting: [Int] { available > 0 ? (1...available).filter { canOpen($0) } : [] }
+    private var shown: Int {
+        if let picked, (1...max(1, available)).contains(picked) { return picked }
+        return waiting.first ?? max(1, available)
+    }
+
     var body: some View {
-        let firstReady = (1...Advent.doors).first(where: { canOpen($0) })
-        // The hand shows until the first door of the season has been opened.
-        let handDay = model.adventOpened.isEmpty ? firstReady : nil
-        VStack(spacing: 2) {
-            HStack(spacing: 6) {
-                Image(systemName: "gift.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Self.doorRed)
-                if let said {
-                    Text(said).font(Theme.body(14)).foregroundStyle(Theme.plum)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                } else {
-                    Text("Advent calendar").font(Theme.title(14)).foregroundStyle(Theme.plum)
-                    if firstReady != nil {
-                        Text("Tap a glowing door!").font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.65))
+        let day = shown
+        let earlier = waiting.last(where: { $0 < day })
+        let later = waiting.first(where: { $0 > day })
+        HStack(spacing: 10) {
+            arrow("chevron.left", to: earlier)
+            door(day, hand: model.adventOpened.isEmpty && canOpen(day))
+            arrow("chevron.right", to: later)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Advent calendar").font(Theme.title(15)).foregroundStyle(Theme.plum)
+                Group {
+                    if let said {
+                        Text(said).foregroundStyle(Self.doorRed)
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    } else if canOpen(day) {
+                        Text("Tap the door!").foregroundStyle(Theme.plum.opacity(0.65))
+                    } else if !waiting.isEmpty {
+                        Text("More doors to open!").foregroundStyle(Theme.plum.opacity(0.65))
+                    } else {
+                        Text("Next door tomorrow").foregroundStyle(Theme.plum.opacity(0.65))
                     }
                 }
+                .font(Theme.body(13))
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .accessibilityElement(children: .combine)
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(1...Advent.doors, id: \.self) { day in door(day, hand: day == handDay).id(day) }
-                    }
-                    .padding(.horizontal, 6).padding(.top, 6)
-                    .padding(.bottom, handDay != nil ? 30 : 6)
-                }
-                .onAppear {
-                    // Start at the first door that can still be opened, or today's door.
-                    if let day = firstReady ?? (model.adventDoors > 0 ? min(model.adventDoors, Advent.doors) : nil) {
-                        proxy.scrollTo(day, anchor: .leading)
-                    }
-                    if !reduceMotion {
-                        withAnimation(.easeInOut(duration: 0.35).repeatForever(autoreverses: true)) { wiggle = true }
-                        withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { handBob = true }
-                    }
-                }
+            .lineLimit(2).minimumScaleFactor(0.7)
+            .frame(maxWidth: 170, alignment: .leading)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 6)
+        .padding(.bottom, model.adventOpened.isEmpty && canOpen(day) ? 18 : 0)
+        .onAppear {
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 0.35).repeatForever(autoreverses: true)) { wiggle = true }
+                withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { handBob = true }
             }
         }
         .accessibilityIdentifier("advent-shelf")
     }
 
     private func canOpen(_ day: Int) -> Bool {
-        day <= model.adventDoors && !model.adventOpened.contains(day)
+        day >= 1 && day <= model.adventDoors && !model.adventOpened.contains(day)
+    }
+
+    /// Steps to another door that is still to open. Hidden (but keeping its room) when there is none.
+    private func arrow(_ icon: String, to target: Int?) -> some View {
+        Button {
+            guard let target else { return }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { said = nil; picked = target }
+        } label: {
+            Image(systemName: icon).font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                .frame(width: 30, height: 30).background(Circle().fill(Self.doorRed.opacity(0.85)))
+        }
+        .buttonStyle(PressSquish())
+        .opacity(target == nil ? 0 : 1)
+        .disabled(target == nil)
+        .accessibilityLabel(icon == "chevron.left" ? Text("Earlier door") : Text("Later door"))
     }
 
     private func door(_ day: Int, hand: Bool) -> some View {
         let opened = model.adventOpened.contains(day)
         let ready = canOpen(day)
         return Button {
-            let opened = withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { model.openAdventDoor(day) }
-            guard let reward = opened else { return }
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { said = text(for: reward) }
+            let result = withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { model.openAdventDoor(day) }
+            guard let reward = result else { return }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { picked = day; said = text(for: reward) }
         } label: {
             ZStack {
                 // Behind the door: what was inside.
-                RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0xFFF6EA))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Self.gold.opacity(0.7), lineWidth: 2))
-                Text(verbatim: icon(for: Advent.reward(day: day, rules: model.config.coins))).font(.system(size: 22))
+                RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0xFFF6EA))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Self.gold.opacity(0.8), lineWidth: 2.5))
+                Text(verbatim: icon(for: Advent.reward(day: day, rules: model.config.coins))).font(.system(size: 30))
                     .opacity(opened ? 1 : 0)
                 // The door itself, swung open once it has been opened.
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(ready || opened ? Self.doorRed : Self.doorGreen.opacity(0.55))
-                    RoundedRectangle(cornerRadius: 7)
-                        .stroke(Color.white.opacity(0.45), lineWidth: 1.5).padding(4)
-                    Text(verbatim: "\(day)").font(Theme.title(17))
-                        .foregroundStyle(ready ? Self.gold : Color.white.opacity(0.75))
-                    Circle().fill(Self.gold).frame(width: 5, height: 5).offset(x: 13, y: 8)
+                    RoundedRectangle(cornerRadius: 12).fill(ready || opened ? Self.doorRed : Self.doorGreen.opacity(0.6))
+                    RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.45), lineWidth: 1.5).padding(5)
+                    Text(verbatim: "\(day)").font(Theme.title(24)).foregroundStyle(Self.gold)
+                    Circle().fill(Self.gold).frame(width: 6, height: 6).offset(x: 19, y: 12)
                 }
                 .rotation3DEffect(.degrees(opened ? -78 : 0), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.6)
                 .opacity(opened ? 0.85 : 1)
             }
-            .frame(width: 44, height: 52)
-            .shadow(color: ready ? Self.gold.opacity(0.9) : .clear, radius: ready ? 7 : 0)
+            .frame(width: 60, height: 70)
+            .shadow(color: ready ? Self.gold.opacity(0.9) : .clear, radius: ready ? 9 : 0)
             .rotationEffect(.degrees(ready && wiggle ? 4 : ready ? -4 : 0))
-            .scaleEffect(ready ? 1.06 : 1)
             .overlay(alignment: .bottom) {
                 if hand {
-                    Image(systemName: "hand.point.up.left.fill").font(.system(size: 22))
+                    Image(systemName: "hand.point.up.left.fill").font(.system(size: 24))
                         .foregroundStyle(Theme.plum)
-                        .offset(x: 10, y: handBob ? 30 : 24)
+                        .offset(x: 14, y: handBob ? 32 : 24)
                         .allowsHitTesting(false)
                 }
             }
