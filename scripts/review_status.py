@@ -32,3 +32,4 @@ for iid in IAPS:
     a = call("GET", f"/v2/inAppPurchases/{iid}")["data"]["attributes"]
     print("IAP", a.get("productId"), a.get("state"))
 # checked after Ian's submit, 17 Dec 11:47 UTC
+# checked after approval, 18 Dec
