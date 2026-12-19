@@ -2,9 +2,6 @@ name: Release 1.0 and create 1.0.1
 # Ian chose "Release now, 1.0.1 follows" on 18 Dec 2026. Runs once on push of this file.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-rr0lct]
-    paths: ['.github/workflows/release-101.yml']
 jobs:
   release:
     runs-on: ubuntu-latest
