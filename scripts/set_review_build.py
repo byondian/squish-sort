@@ -23,7 +23,7 @@ def call(method, path, body=None):
         print("HTTP", e.code, method, path, e.read().decode()[:800]); raise
 
 for attempt in range(60):
-    builds = call("GET", f"/v1/builds?filter[app]={APP_ID}&filter[version]={BUILD}&filter[preReleaseVersion.version]=1.0.0")["data"]
+    builds = call("GET", f"/v1/builds?filter[app]={APP_ID}&filter[version]={BUILD}&filter[preReleaseVersion.version]={os.environ.get("MARKETING", "1.0.0")}")["data"]
     if builds:
         b = builds[0]; state = b["attributes"]["processingState"]
         print("Build", BUILD, "state", state)
@@ -38,6 +38,6 @@ else:
 # Export compliance: the app uses only exempt encryption (HTTPS).
 if b["attributes"].get("usesNonExemptEncryption") is None:
     call("PATCH", f"/v1/builds/{b['id']}", {"data": {"type": "builds", "id": b["id"], "attributes": {"usesNonExemptEncryption": False}}})
-version = call("GET", f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS&filter[versionString]=1.0")["data"][0]
+version = call("GET", f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS&filter[versionString]={os.environ.get("APP_VERSION", "1.0")}")["data"][0]
 call("PATCH", f"/v1/appStoreVersions/{version['id']}/relationships/build", {"data": {"type": "builds", "id": b["id"]}})
-print("Selected build", BUILD, "on version 1.0")
+print("Selected build", BUILD, "on version", os.environ.get("APP_VERSION", "1.0"))
