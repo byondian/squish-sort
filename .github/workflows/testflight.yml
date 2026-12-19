@@ -121,7 +121,7 @@ jobs:
             xcodebuild archive -project SquishSort.xcodeproj -scheme SquishyWorkshop \
               -configuration Release -destination 'generic/platform=iOS' \
               -archivePath "$RUNNER_TEMP/SquishSort.xcarchive" \
-              CURRENT_PROJECT_VERSION=${{ github.run_number }} "${KIDS_EXTRA[@]}" \
+              CURRENT_PROJECT_VERSION=$((${{ github.run_number }} + 100)) "${KIDS_EXTRA[@]}" \
               -allowProvisioningUpdates \
               -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
               -authenticationKeyID "$ASC_KEY_ID" \
@@ -152,7 +152,7 @@ jobs:
           xcodebuild archive -project SquishSort.xcodeproj -scheme SquishSort \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/SquishSort.xcarchive" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} "${EXTRA[@]}" \
+            CURRENT_PROJECT_VERSION=$((${{ github.run_number }} + 100)) "${EXTRA[@]}" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
