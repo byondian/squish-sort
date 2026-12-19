@@ -12,7 +12,7 @@ Usage: python3 scripts/preview_cut.py <folder with raw.mov, marks.txt, t0.txt> <
 import os, re, subprocess, sys
 
 # Scene, seconds after its mark where the cut starts and ends, and its speed, in the order shown.
-PLAN = [("snake", 0.7, 7.6, 1.0), ("sort", 0.3, 10.0, 1.3), ("reveal", 0.8, 6.0, 1.0), ("home", -1.6, 2.4, 1.0)]
+PLAN = [("snake", 0.7, 7.6, 1.0), ("sort", -0.9, 10.0, 1.3), ("reveal", 0.2, 6.0, 1.0), ("home", -1.6, 2.4, 1.0)]
 # The recording's clock only starts at the first change on screen after "Recording started", which is
 # about this long after t0 was noted, so everything shows this much later in the file than its mark says.
 LATE = 1.9
