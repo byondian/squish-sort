@@ -1,34 +1,35 @@
 #!/usr/bin/env python3
 """Cuts the App Store preview video out of one long simulator recording.
 
-PreviewTests prints "PREVIEW-MARK <scene> <start|end> <time>" as it plays each scene, and the
-workflow notes the time the recording began (t0.txt). This keeps the scenes, speeds some up, joins
-them and writes an 886 x 1920, 30 frames a second H.264 file with a silent stereo track, which is
-what App Store Connect asks of a 6.9 inch iPhone preview (15 to 30 seconds).
+With "-previewDemo" the app plays each scene by itself and notes when it began (marks.txt, lines
+"PREVIEW-MARK <scene> start <time>"); the workflow notes the time the recording began (t0.txt). This
+keeps a set stretch of each scene, speeds some up, joins them and writes an 886 x 1920, 30 frames a
+second H.264 file with a silent stereo track, which is what App Store Connect asks of a 6.9 inch
+iPhone preview (15 to 30 seconds).
 
-Usage: python3 scripts/preview_cut.py <folder with raw.mov, test.log, t0.txt> <output.mp4>
+Usage: python3 scripts/preview_cut.py <folder with raw.mov, marks.txt, t0.txt> <output.mp4>
 """
 import os, re, subprocess, sys
 
-# Scene, speed, seconds trimmed from its start and its end, in the order they are shown.
-PLAN = [("snake", 3.0, 0.0, 0.0), ("sort", 5.0, 0.0, 0.0), ("reveal", 1.6, 0.0, 0.0), ("home", 1.0, 0.6, 0.0)]
+# Scene, seconds after its mark where the cut starts and ends, and its speed, in the order shown.
+PLAN = [("snake", 0.5, 7.4, 1.0), ("sort", 1.0, 11.6, 1.3), ("reveal", 0.3, 7.0, 1.0), ("home", 0.3, 3.6, 1.0)]
 
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
     t0 = float(open(os.path.join(src, "t0.txt")).read().strip())
     marks = {}
-    for line in open(os.path.join(src, "test.log"), errors="ignore"):
-        m = re.search(r"PREVIEW-MARK (\S+) (start|end) ([0-9.]+)", line)
+    for line in open(os.path.join(src, "marks.txt"), errors="ignore"):
+        m = re.search(r"PREVIEW-MARK (\S+) start ([0-9.]+)", line)
         if m:
-            marks.setdefault(m.group(1), {})[m.group(2)] = float(m.group(3)) - t0
+            marks[m.group(1)] = float(m.group(2)) - t0     # the last mark of a scene wins
     print("marks (seconds into the recording):", marks)
     parts, labels, total = [], [], 0.0
-    for i, (scene, speed, lead, tail) in enumerate(PLAN):
-        if scene not in marks or "start" not in marks[scene] or "end" not in marks[scene]:
-            print(f"scene {scene} has no marks; left out")
+    for i, (scene, lead, end, speed) in enumerate(PLAN):
+        if scene not in marks:
+            print(f"scene {scene} has no mark; left out")
             continue
-        a, b = marks[scene]["start"] + lead, marks[scene]["end"] - tail
+        a, b = marks[scene] + lead, marks[scene] + end
         total += (b - a) / speed
         parts.append(f"[0:v]trim=start={a:.3f}:end={b:.3f},setpts=(PTS-STARTPTS)/{speed},fps=30,"
                      f"scale=886:1920:flags=lanczos,setsar=1[v{i}]")

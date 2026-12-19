@@ -84,6 +84,7 @@ struct HomeView: View {
                                    .init(color: Color(hex: 0xFFF6EA), location: 1)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
         )
+        .onAppear { AppModel.previewMark("home") }
         .overlay {
             // Coins from the daily gift fly up to the coin counter.
             GeometryReader { geo in

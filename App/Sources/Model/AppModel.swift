@@ -196,6 +196,24 @@ final class AppModel: ObservableObject {
 
     /// UI tests start from a fresh install every time.
     static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+    /// "-previewDemo": the scenes of the App Store preview video play by themselves (debug builds only act on it).
+    static let isPreviewDemo = ProcessInfo.processInfo.arguments.contains("-previewDemo")
+
+    /// Notes when a scene of the preview video began, for cutting the recording (simulator, debug builds).
+    static func previewMark(_ scene: String) {
+        #if DEBUG
+        guard isPreviewDemo else { return }
+        let line = "PREVIEW-MARK \(scene) start \(Date().timeIntervalSince1970)\n"
+        let url = URL(fileURLWithPath: "/tmp/preview-marks.txt")
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(Data(line.utf8))
+            try? handle.close()
+        } else {
+            try? Data(line.utf8).write(to: url)
+        }
+        #endif
+    }
 
     init() {
         var loaded = AppModel.isUITesting ? PlayerProgress() : store.load()

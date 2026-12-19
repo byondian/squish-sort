@@ -55,7 +55,12 @@ struct CapsuleView: View {
             if rarity == .secret { stepOut(); return }
             model.sounds.play("capsule_roll")
             // UI tests tap it straight away, so it is simply there.
-            if AppModel.isUITesting || reduceMotion { rolledIn = true; return }
+            if AppModel.isPreviewDemo {
+                // The preview video: it rolls in and is tapped twice, as a player would.
+                AppModel.previewMark("reveal")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) { tapped() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { tapped() }
+            } else if AppModel.isUITesting || reduceMotion { rolledIn = true; return }
             withAnimation(.spring(response: 0.7, dampingFraction: 0.62)) { rolledIn = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 withAnimation(.easeInOut(duration: 0.45).repeatForever(autoreverses: true)) { hop = true }
@@ -177,7 +182,7 @@ struct CapsuleView: View {
 
     private func tapped() {
         guard !opening else { return }
-        if AppModel.isUITesting { open(); return }
+        if AppModel.isUITesting && !AppModel.isPreviewDemo { open(); return }
         if taps >= 1 { open(); return }
         // Tap 1: a notch of a twist, a click, and the tease.
         taps = 1
