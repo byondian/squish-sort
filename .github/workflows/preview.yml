@@ -52,7 +52,7 @@ jobs:
           kill -INT $REC
           wait $REC || true
           ls -la preview
-          grep -q "TEST SUCCEEDED" preview/test.log || { grep -E "error:|failed" preview/test.log | head -40; exit 1; }
+          grep -q "TEST EXECUTE SUCCEEDED" preview/test.log || { grep -E "error:|failed" preview/test.log | head -40; exit 1; }
       - name: Keep the recording
         if: always()
         uses: actions/upload-artifact@v4

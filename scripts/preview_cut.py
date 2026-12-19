@@ -11,7 +11,7 @@ Usage: python3 scripts/preview_cut.py <folder with raw.mov, test.log, t0.txt> <o
 import os, re, subprocess, sys
 
 # Scene, speed, seconds trimmed from its start and its end, in the order they are shown.
-PLAN = [("snake", 1.0, 0.0, 0.0), ("sort", 1.5, 0.0, 0.0), ("reveal", 1.0, 0.0, 0.0), ("home", 1.0, 0.6, 0.0)]
+PLAN = [("snake", 3.0, 0.0, 0.0), ("sort", 5.0, 0.0, 0.0), ("reveal", 1.6, 0.0, 0.0), ("home", 1.0, 0.6, 0.0)]
 
 
 def main():
