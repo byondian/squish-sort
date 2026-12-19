@@ -12,7 +12,7 @@ Usage: python3 scripts/preview_cut.py <folder with raw.mov, marks.txt, t0.txt> <
 import os, re, subprocess, sys
 
 # Scene, seconds after its mark where the cut starts and ends, and its speed, in the order shown.
-PLAN = [("snake", 0.5, 7.4, 1.0), ("sort", 1.0, 11.6, 1.3), ("reveal", 0.3, 7.0, 1.0), ("home", 0.3, 3.6, 1.0)]
+PLAN = [("snake", 0.5, 7.6, 1.0), ("sort", 1.5, 11.6, 1.3), ("reveal", 1.4, 8.0, 1.0), ("home", 0.3, 3.8, 1.0)]
 
 
 def main():
@@ -31,7 +31,7 @@ def main():
             continue
         a, b = marks[scene] + lead, marks[scene] + end
         total += (b - a) / speed
-        parts.append(f"[0:v]trim=start={a:.3f}:end={b:.3f},setpts=(PTS-STARTPTS)/{speed},fps=30,"
+        parts.append(f"[0:v]fps=30,trim=start={a:.3f}:end={b:.3f},setpts=(PTS-STARTPTS)/{speed},fps=30,"
                      f"scale=886:1920:flags=lanczos,setsar=1[v{i}]")
         labels.append(f"[v{i}]")
     if not labels:

@@ -211,7 +211,7 @@ struct HomeView: View {
             HStack(spacing: 8) {
                 Image(systemName: done ? "checkmark.circle.fill" : "sun.max.fill").font(.system(size: 17, weight: .bold))
                     .foregroundStyle(done ? Theme.mint : Theme.butter)
-                Text("Daily Jar").font(Theme.title(17)).lineLimit(1).minimumScaleFactor(0.6)
+                Text("Daily Jar").font(Theme.title(17)).lineLimit(1).minimumScaleFactor(0.45)
                 Spacer(minLength: 0)
                 if done {
                     Text("Done today").font(Theme.body(14)).opacity(0.7)

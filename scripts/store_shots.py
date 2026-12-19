@@ -153,14 +153,15 @@ Image.Image.alpha_composite_safe = _safe
 
 # Where things are on the raw screens, in fractions (left, top, right, bottom): iPhone, then iPad.
 BOX = {
-    "board":   ((0, 0.068, 1, 0.885), (0, 0.05, 1, 0.90)),
-    "reveal":  ((0.02, 0.06, 0.98, 0.87), (0.10, 0.04, 0.90, 0.70)),
-    "make":    ((0.0, 0.135, 1.0, 0.80), (0.0, 0.08, 1.0, 0.70)),
-    "step":    ((0.24, 0.165, 0.76, 0.405), (0.30, 0.10, 0.70, 0.40)),
-    "book":    ((0, 0.09, 1, 0.92), (0, 0.05, 1, 0.95)),
-    "world":   ((0, 0.27, 1, 0.885), (0, 0.20, 1, 0.90)),
-    "pills":   ((0.03, 0.612, 0.97, 0.676), (0.10, 0.55, 0.90, 0.62)),
-    "twist":   ((0.03, 0.082, 0.97, 0.715), (0.10, 0.08, 0.90, 0.72)),
+    "board":   ((0, 0.068, 1, 0.885), (0.10, 0.15, 0.90, 0.92)),
+    "reveal":  ((0.02, 0.06, 0.98, 0.87), (0.14, 0.0, 0.86, 0.35)),
+    "name":    ((0.02, 0.06, 0.98, 0.87), (0.01, 0.775, 0.99, 0.965)),
+    "make":    ((0.0, 0.135, 1.0, 0.80), (0.10, 0.065, 0.90, 0.78)),
+    "step":    ((0.24, 0.165, 0.76, 0.405), (0.333, 0.07, 0.667, 0.32)),
+    "book":    ((0, 0.09, 1, 0.92), (0.06, 0.065, 0.94, 0.85)),
+    "world":   ((0, 0.27, 1, 0.885), (0.10, 0.17, 0.90, 0.92)),
+    "pills":   ((0.03, 0.612, 0.97, 0.676), (0.19, 0.712, 0.80, 0.752)),
+    "twist":   ((0.03, 0.082, 0.97, 0.686), (0.225, 0.26, 0.775, 0.70)),
 }
 
 
@@ -187,10 +188,12 @@ def compose(raw, language, number):
         im.alpha_composite(halo, (round(mid - lw / 2), y))
         im.alpha_composite(logo, (round(mid - lw / 2), y))
         y = caption(im, text, language, ink, y + logo.height + px(6), 108) + px(44)
-        place(im, card(cut(raw["board"], box("board")), full, tilt=-2.5), mid, y)
+        place(im, card(cut(raw["board"], box("board")), full if not PAD else 900, tilt=-2.5), mid, y)
     elif number == 2:
         y = caption(im, text, language, ink, px(150), 150) + px(70)
-        place(im, card(cut(raw["reveal"], box("reveal")), full, tilt=2.5), mid, y)
+        y = place(im, card(cut(raw["reveal"], box("reveal")), full, tilt=2.5), mid, y)
+        if PAD:   # on the iPad the squishy's name card sits far below, so it gets a card of its own
+            place(im, card(cut(raw["reveal"], box("name")), 960, radius=44, border=16, tilt=-1.5), mid, y + px(36))
     elif number == 3:
         y = caption(im, text, language, ink, px(150), 150) + px(60)
         # Two round steps (pour, face), then the dressed squishy with its tray of parts.
@@ -210,7 +213,7 @@ def compose(raw, language, number):
         place(im, card(cut(raw["book"], box("book")), full, tilt=2.5), mid, y)
     elif number == 5:
         y = caption(im, text, language, ink, px(150), 150) + px(64)
-        small = 596 if not PAD else 500
+        small = 596 if not PAD else 440
         tilts = [-2.5, 2.0, 2.0, -2.5]
         cards = [card(cut(raw[f"world{i + 1}"], box("world")), small, radius=56, border=16, tilt=tilts[i]) for i in range(4)]
         off = px(small * 0.54)

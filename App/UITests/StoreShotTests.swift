@@ -73,7 +73,7 @@ final class StoreShotTests: XCTestCase {
             tap("ws-goo-foam")
             let stage = app.descendants(matching: .any)["ws-stage"]
             if stage.waitForExistence(timeout: 5) {
-                stage.press(forDuration: 1.2)
+                stage.press(forDuration: 2.4)
                 keep("make1", code)
                 for _ in 0..<4 where !app.buttons["ws-next"].isEnabled { stage.press(forDuration: 2.0) }
             }
