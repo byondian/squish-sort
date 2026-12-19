@@ -1,4 +1,4 @@
-"""Prints the App Review state of version 1.0 and its purchases. Changes nothing."""
+"""Prints the review states and the listing text of every version and app info. Changes nothing."""
 import json, os, sys, time, urllib.error, urllib.request
 import jwt
 
@@ -22,14 +22,13 @@ def call(method, path, body=None):
     except urllib.error.HTTPError as e:
         print("HTTP", e.code, method, path, e.read().decode()[:800]); raise
 
-
-IAPS = ["6848436536", "6848437830", "6848438612", "6848440784", "6848442066", "6835495967"]
-v = call("GET", f"/v1/apps/{APP_ID}/appStoreVersions?filter[platform]=IOS&filter[versionString]=1.0")["data"][0]
-print("Version 1.0:", v["attributes"].get("appStoreState"), v["attributes"].get("appVersionState"))
-for s in call("GET", f"/v1/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS")["data"]:
-    print("Review submission", s["id"], s["attributes"].get("state"), s["attributes"].get("submittedDate"))
-for iid in IAPS:
-    a = call("GET", f"/v2/inAppPurchases/{iid}")["data"]["attributes"]
-    print("IAP", a.get("productId"), a.get("state"))
-# checked after Ian's submit, 17 Dec 11:47 UTC
-# checked after approval, 18 Dec
+for info in call("GET", f"/v1/apps/{APP_ID}/appInfos")["data"]:
+    print("APPINFO", info["id"], info["attributes"].get("state"), info["attributes"].get("appStoreState"))
+    for l in call("GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations?limit=50")["data"]:
+        print("LISTING " + json.dumps({"kind": "info", "id": l["id"], **l["attributes"]}, ensure_ascii=False))
+for v in call("GET", f"/v1/apps/{APP_ID}/appStoreVersions?limit=10")["data"]:
+    a = v["attributes"]
+    print("VERSION", v["id"], a.get("versionString"), a.get("appStoreState"), a.get("releaseType"))
+    if a.get("versionString") != "1.0.2": continue
+    for l in call("GET", f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations?limit=50")["data"]:
+        print("LISTING " + json.dumps({"kind": "version", "id": l["id"], **l["attributes"]}, ensure_ascii=False))
