@@ -224,7 +224,10 @@ def compose(raw, language, number):
     else:
         y = caption(im, text, language, ink, px(150), 150) + px(64)
         y = place(im, card(cut(raw["home"], box("pills")), full, radius=44, border=16, tilt=-1.5), mid, y) + px(40)
-        place(im, card(cut(raw["twist"], box("twist")), full, tilt=1.5), mid, y)
+        twist = box("twist")
+        if not PAD and language == "zh-Hant":   # its card is shorter, so the line under the stickers sits higher
+            twist = twist[:3] + (0.642,)
+        place(im, card(cut(raw["twist"], twist), full, tilt=1.5), mid, y)
     return im.convert("RGB")
 
 
