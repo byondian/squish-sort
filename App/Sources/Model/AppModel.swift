@@ -328,6 +328,13 @@ final class AppModel: ObservableObject {
             screen = .home
         case "map":
             screen = .map
+        case "daily":
+            // Home with the Daily Jar and the Twist of the week side by side, for the store picture.
+            update { p in
+                p.collection.totalCapsules = max(1, p.collection.totalCapsules)
+                p.keepSquishingAt = 0
+            }
+            screen = .home
         case "shop":
             // The purchase review pictures: a Buddy to shop for and a piggy bank ready to open.
             update { p in

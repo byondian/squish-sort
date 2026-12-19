@@ -1,0 +1,66 @@
+name: Store picture scout
+
+# Takes many candidate screens for the App Store pictures (English, biggest iPhone) and prints small
+# copies in the log, so the best ones can be picked. Uploads nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['App/UITests/StoreScoutTests.swift', '.github/workflows/store-scout.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-scout
+  cancel-in-progress: true
+
+jobs:
+  scout:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select the newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Take the pictures
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if 'Pro Max' in x['name']))")
+          echo "Simulator $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcodebuild test -project SquishSort.xcodeproj -scheme SquishSort -resultBundlePath scout.xcresult \
+            -destination "id=$UDID" -only-testing:SquishSortUITests/StoreScoutTests CODE_SIGNING_ALLOWED=NO \
+            | tee test.log | grep -E "Test Case|error:|TEST" || true
+          xcrun xcresulttool export attachments --path scout.xcresult --output-path raw || true
+          grep -q "TEST SUCCEEDED" test.log || { grep -E "error:|failed" test.log | head -40; }
+      - name: Keep the pictures
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-scout
+          path: raw
+          retention-days: 14
+      - name: Print small copies in the log
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import base64, json, subprocess
+          manifest = json.load(open("raw/manifest.json"))
+          for test in manifest:
+              for a in test.get("attachments", []):
+                  name = a.get("suggestedHumanReadableName", "")
+                  if not name.startswith("scout-"):
+                      continue
+                  out = "/tmp/small.jpg"
+                  subprocess.run(["sips", "-Z", "900", "-s", "format", "jpeg", "-s", "formatOptions", "55", "raw/" + a["exportedFileName"], "--out", out], check=False, capture_output=True)
+                  data = base64.b64encode(open(out, "rb").read()).decode()
+                  print("PICTURE-BEGIN " + name.split("_")[0])
+                  for i in range(0, len(data), 4000): print("PICTURE " + data[i:i + 4000])
+                  print("PICTURE-END")
+          PY
