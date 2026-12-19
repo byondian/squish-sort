@@ -1,28 +1,29 @@
 import SwiftUI
 
-/// The Squish Sort logo: ten jelly letters, each with a slow wobble of its own.
+/// The Squishy Jars logo: eleven jelly letters, each with a slow wobble of its own.
 /// One spring pop-in on first show. With Reduce Motion the letters just sit there.
 struct JellyLogo: View {
-    /// 1 is the full size, 276 x 181 points.
+    /// 1 is the full size, 278.7 x 167.5 points.
     var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
     @State private var start = Date()
 
-    private static let size = CGSize(width: 276, height: 181)
+    private static let size = CGSize(width: 278.7, height: 167.5)
     private static let loop = 2.6
     /// Image, left, top, width, height (points in the full logo) and wobble delay in seconds.
     private static let letters: [(String, CGFloat, CGFloat, CGFloat, CGFloat, Double)] = [
-        ("logo-letter-01", 4, 4, 74.6, 105.1, 0.0),
-        ("logo-letter-02", 51, 5.3, 69.8, 102.5, 0.08),
-        ("logo-letter-03", 96.3, 5.6, 70.6, 101.9, 0.16),
-        ("logo-letter-04", 141, 5.9, 47.9, 101.3, 0.24),
-        ("logo-letter-05", 161.8, 5.2, 63.8, 102.6, 0.32),
-        ("logo-letter-06", 199.2, 4.9, 72.7, 103.3, 0.4),
-        ("logo-letter-07", 57, 84.5, 64.3, 90.6, 0.5),
-        ("logo-letter-08", 96, 85, 63.4, 89.6, 0.58),
-        ("logo-letter-09", 134.5, 85.1, 55.6, 89.4, 0.66),
-        ("logo-letter-10", 163.8, 84.7, 57.5, 90.2, 0.74),
+        ("logo-letter-01", 0, 0, 68, 99.4, 0),
+        ("logo-letter-02", 41.2, 1.1, 63.7, 97.2, 0.08),
+        ("logo-letter-03", 81, 1.4, 64.5, 96.7, 0.16),
+        ("logo-letter-04", 120.3, 1.7, 44.4, 96.1, 0.24),
+        ("logo-letter-05", 138.5, 1.1, 58.5, 97.2, 0.32),
+        ("logo-letter-06", 171.3, 0.8, 66.3, 97.9, 0.4),
+        ("logo-letter-07", 212.5, 1, 66.2, 97.3, 0.48),
+        ("logo-letter-08", 51.9, 69.1, 67, 98.4, 0.6),
+        ("logo-letter-09", 93.3, 69.6, 66.8, 97.4, 0.68),
+        ("logo-letter-10", 134.9, 69.7, 58.6, 97.2, 0.76),
+        ("logo-letter-11", 166.8, 69.1, 62.7, 98.3, 0.84),
     ]
 
     var body: some View {
@@ -46,7 +47,7 @@ struct JellyLogo: View {
         .scaleEffect(scale)
         .frame(width: JellyLogo.size.width * scale, height: JellyLogo.size.height * scale)
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "Squish Sort"))
+        .accessibilityLabel(Text(verbatim: "Squishy Jars"))
         .onAppear {
             start = Date()
             shown = true

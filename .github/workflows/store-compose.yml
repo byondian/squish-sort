@@ -1,0 +1,83 @@
+name: Store pictures
+
+# Puts the captions, colours and crops on the raw screens kept by a "Store screenshots" run (its
+# number is in store/raw-run.txt) and keeps the finished App Store pictures as a download
+# (store-screenshots). Small copies are printed in the log. Uploads nothing to Apple.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['scripts/store_shots.py', 'scripts/store-assets/**', 'store/raw-run.txt', '.github/workflows/store-compose.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: store-compose
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Which raw screens
+        id: raw
+        run: echo "run=$(tr -d '[:space:]' < store/raw-run.txt)" >> "$GITHUB_OUTPUT"
+      - name: Fetch the raw screens
+        uses: actions/download-artifact@v4
+        with:
+          name: store-raw
+          path: raw
+          run-id: ${{ steps.raw.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Fonts and tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra
+          python3 -m pip install --quiet --user --break-system-packages pillow==10.4.0
+      - name: Put the captions on
+        run: |
+          python3 scripts/store_shots.py raw/iphone out
+          python3 scripts/store_shots.py raw/ipad out/ipad ipad
+      - name: Keep the pictures
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots
+          path: out
+          retention-days: 30
+      - name: Print small copies in the log
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import base64, glob, io, json, os
+          from PIL import Image
+          def show(label, im, side):
+              im = im.convert("RGB"); im.thumbnail((side, side))
+              buf = io.BytesIO(); im.save(buf, "JPEG", quality=60)
+              data = base64.b64encode(buf.getvalue()).decode()
+              print("PICTURE-BEGIN " + label)
+              for i in range(0, len(data), 4000): print("PICTURE " + data[i:i + 4000])
+              print("PICTURE-END")
+          # The finished pictures: one strip of six per language and device.
+          for folder in sorted(glob.glob("out/*/")) + sorted(glob.glob("out/ipad/*/")):
+              files = sorted(glob.glob(folder + "*.png"))
+              if not files: continue
+              tiles = [Image.open(f) for f in files]
+              h = 900
+              tiles = [t.resize((round(t.width * h / t.height), h)) for t in tiles]
+              strip = Image.new("RGB", (sum(t.width + 10 for t in tiles), h), (20, 20, 20))
+              x = 0
+              for t in tiles: strip.paste(t, (x, 0)); x += t.width + 10
+              show("strip-" + folder.strip("/").replace("/", "-"), strip, 2600)
+          # The English iPad raw screens, to set the crops by.
+          manifest = json.load(open("raw/ipad/manifest.json"))
+          for test in manifest:
+              for a in test.get("attachments", []):
+                  name = a.get("suggestedHumanReadableName", "")
+                  if name.startswith("store-en-"):
+                      show("rawipad-" + name.split("_")[0][9:], Image.open("raw/ipad/" + a["exportedFileName"]), 800)
+          PY

@@ -1,0 +1,27 @@
+name: Upload store screenshots
+# Uploads store/screenshots-1.0 to the 1.0 version in App Store Connect (iPhone 6.9" + iPad 13",
+# en-US, en-GB, ja, ko, zh-Hant). Replaces the screenshots in those sets. Submits nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['store/screenshots-1.0/**', 'scripts/upload_screenshots.py', '.github/workflows/store-screenshots.yml']
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt==2.9.0 cryptography==43.0.3
+          KEY_PATH="$RUNNER_TEMP/keys/AuthKey.p8" "$RUNNER_TEMP/venv/bin/python" scripts/upload_screenshots.py

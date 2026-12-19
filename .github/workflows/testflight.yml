@@ -20,6 +20,11 @@ on:
         type: boolean
         required: false
         default: false
+      no_ads:
+        description: "Ads-free Squish Sort: no Google ad code, no tracking prompt, Remove Ads shown as Workshop Pro, tester tools out. Fit for App Review without AdMob ids"
+        type: boolean
+        required: false
+        default: false
       kids:
         description: "Upload Squishy Workshop (the kids app) instead of Squish Sort. Needs its app record in App Store Connect first"
         type: boolean
@@ -45,6 +50,9 @@ jobs:
         run: |
           swift test --package-path Packages/SquishKit
           swift run -c release --package-path Packages/SquishKit squish-levels check Levels
+      - name: Leave the ads out (ads-free build only)
+        if: ${{ inputs.no_ads }}
+        run: python3 scripts/strip_ads.py
       - name: Generate the Xcode project
         run: |
           brew install xcodegen
@@ -100,6 +108,7 @@ jobs:
           ADMOB_REWARDED: ${{ secrets.ADMOB_REWARDED }}
           TESTER_TOOLS: ${{ inputs.tester_tools }}
           CREATOR: ${{ inputs.creator }}
+          NO_ADS: ${{ inputs.no_ads }}
           KIDS: ${{ inputs.kids }}
         run: |
           set -o pipefail
@@ -112,16 +121,21 @@ jobs:
             xcodebuild archive -project SquishSort.xcodeproj -scheme SquishyWorkshop \
               -configuration Release -destination 'generic/platform=iOS' \
               -archivePath "$RUNNER_TEMP/SquishSort.xcarchive" \
-              CURRENT_PROJECT_VERSION=${{ github.run_number }} "${KIDS_EXTRA[@]}" \
+              CURRENT_PROJECT_VERSION=$((${{ github.run_number }} + 100)) "${KIDS_EXTRA[@]}" \
               -allowProvisioningUpdates \
               -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
               -authenticationKeyID "$ASC_KEY_ID" \
               -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -40
             exit 0
           fi
-          # Real ad ids when all three are set as repo secrets; Google's test ids otherwise.
           EXTRA=()
-          if [ -n "$ADMOB_APP_ID" ] && [ -n "$ADMOB_INTERSTITIAL" ] && [ -n "$ADMOB_REWARDED" ]; then
+          if [ "$NO_ADS" = "true" ]; then
+            # No ad SDK is linked (scripts/strip_ads.py ran), so no ad ids are needed at all.
+            if [ "$CREATOR" = "true" ]; then echo "::error::Choose either creator or no_ads, not both."; exit 1; fi
+            EXTRA+=("TESTER_FLAG=NOADS")
+            echo "Ads-free build: no ad SDK, no tracking prompt, tester tools out"
+          # Real ad ids when all three are set as repo secrets; Google's test ids otherwise.
+          elif [ -n "$ADMOB_APP_ID" ] && [ -n "$ADMOB_INTERSTITIAL" ] && [ -n "$ADMOB_REWARDED" ]; then
             EXTRA+=("ADMOB_APP_ID=$ADMOB_APP_ID" "ADMOB_INTERSTITIAL=$ADMOB_INTERSTITIAL" "ADMOB_REWARDED=$ADMOB_REWARDED")
             echo "Ads: real ids"
           elif [ "$CREATOR" = "true" ]; then
@@ -132,12 +146,13 @@ jobs:
           else
             echo "Ads: Google's test ids (ADMOB_* secrets are not set)"
           fi
-          if [ "$CREATOR" = "true" ]; then EXTRA+=("TESTER_FLAG=CREATOR"); echo "Creator build: tester tools out, ads off"
+          if [ "$NO_ADS" = "true" ]; then :
+          elif [ "$CREATOR" = "true" ]; then EXTRA+=("TESTER_FLAG=CREATOR"); echo "Creator build: tester tools out, ads off"
           elif [ "$TESTER_TOOLS" != "false" ]; then EXTRA+=("TESTER_FLAG=TESTER"); echo "Tester tools: in"; else echo "Tester tools: out"; fi
           xcodebuild archive -project SquishSort.xcodeproj -scheme SquishSort \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/SquishSort.xcarchive" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} "${EXTRA[@]}" \
+            CURRENT_PROJECT_VERSION=$((${{ github.run_number }} + 100)) "${EXTRA[@]}" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \

@@ -853,6 +853,20 @@ struct LevelView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: controller.choosing)
         .onAppear { model.levelStarted(number: pathNumber) }
         .onDisappear { model.joinedBook = nil }
+        #if DEBUG
+        .task {
+            // The preview video: the board plays its own solution, at the pace of a quick player.
+            guard AppModel.isPreviewDemo else { return }
+            AppModel.previewMark("sort")
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            for move in controller.level.solution {
+                controller.scene.tapJar(move.from)
+                try? await Task.sleep(nanoseconds: 260_000_000)
+                controller.scene.tapJar(move.to)
+                try? await Task.sleep(nanoseconds: 700_000_000)
+            }
+        }
+        #endif
     }
 
     /// Paying for a hint: the game's own bubble, not a system sheet.
@@ -1136,13 +1150,16 @@ struct LevelView: View {
 
     /// Invisible-ish jar buttons so UI tests can play without pixel maths.
     private var testTaps: some View {
-        VStack(spacing: 2) {
+        // In the App Store pictures and the preview video the buttons are still there to tap, but not seen.
+        let hidden = ProcessInfo.processInfo.arguments.contains("-hideTestTaps")
+        let ink: Color = hidden ? .clear : .primary, paper: Color = hidden ? .clear : .white
+        return VStack(spacing: 2) {
             HStack(spacing: 2) {
                 ForEach(0..<controller.scene.board.jarCount, id: \.self) { j in
                     Button("jar-\(j)") { controller.scene.tapJar(j) }
-                        .font(.system(size: 6))
+                        .font(.system(size: 6)).foregroundStyle(ink)
                         .frame(width: 28, height: 14)
-                        .background(Color.white)
+                        .background(paper).contentShape(Rectangle())
                         .accessibilityIdentifier("jar-\(j)")
                 }
             }
@@ -1150,9 +1167,9 @@ struct LevelView: View {
                 HStack(spacing: 2) {
                     ForEach(controller.scene.board.spinJars, id: \.self) { j in
                         Button("spin-\(j)") { controller.scene.tapSpin(j) }
-                            .font(.system(size: 6))
+                            .font(.system(size: 6)).foregroundStyle(ink)
                             .frame(width: 28, height: 14)
-                            .background(Color.white)
+                            .background(paper).contentShape(Rectangle())
                             .accessibilityIdentifier("spin-\(j)")
                     }
                 }
@@ -1161,9 +1178,9 @@ struct LevelView: View {
                 HStack(spacing: 2) {
                     ForEach(0..<controller.scene.board.jarCount, id: \.self) { j in
                         Button("bubble-\(j)") { controller.scene.tapBubble(j) }
-                            .font(.system(size: 6))
+                            .font(.system(size: 6)).foregroundStyle(ink)
                             .frame(width: 28, height: 14)
-                            .background(Color.white)
+                            .background(paper).contentShape(Rectangle())
                             .accessibilityIdentifier("bubble-\(j)")
                     }
                 }
@@ -1171,7 +1188,7 @@ struct LevelView: View {
             // What the scene thinks is going on, for failing UI tests.
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                 Text(controller.scene.debugState + " status=\(String(describing: controller.session.status))")
-                    .font(.system(size: 6))
+                    .font(.system(size: 6)).foregroundStyle(ink)
                     .accessibilityIdentifier("scene-state")
             }
         }

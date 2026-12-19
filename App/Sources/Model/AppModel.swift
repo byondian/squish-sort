@@ -1,4 +1,4 @@
-#if !KIDS
+#if !KIDS && !NOADS
 import AppTrackingTransparency
 #endif
 import Foundation
@@ -146,6 +146,16 @@ final class AppModel: ObservableObject {
     @Published var buddySays: String?
     /// A trick the Buddy should do now on Home (1 spin, 2 flip, 3 dance). Home clears it.
     @Published var trickToShow: Int?
+    /// The shop has been opened since the app started: Home stops nudging towards it.
+    @Published var shopVisited = false
+
+    /// Home's coin counter wiggles with a bag when the coins already buy a gift the Buddy hasn't got.
+    /// Never in gentle mode (no nudges for younger players), and only until the shop is opened.
+    var shopNudge: Bool {
+        guard !isGentleMode, buddyActive, !shopVisited else { return false }
+        let balance = progress.wallet.balance
+        return BuddyGifts.all.contains { !progress.buddy.owns($0) && balance >= $0.price }
+    }
     /// The trick Home is teaching right now: everything else dims until the player has done it once.
     @Published var trickTeaching: Int?
     /// The trigger of the line being said ("joke", "fact", "poke", ...).
@@ -186,6 +196,24 @@ final class AppModel: ObservableObject {
 
     /// UI tests start from a fresh install every time.
     static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+    /// "-previewDemo": the scenes of the App Store preview video play by themselves (debug builds only act on it).
+    static let isPreviewDemo = ProcessInfo.processInfo.arguments.contains("-previewDemo")
+
+    /// Notes when a scene of the preview video began, for cutting the recording (simulator, debug builds).
+    static func previewMark(_ scene: String) {
+        #if DEBUG
+        guard isPreviewDemo else { return }
+        let line = "PREVIEW-MARK \(scene) start \(Date().timeIntervalSince1970)\n"
+        let url = URL(fileURLWithPath: "/tmp/preview-marks.txt")
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(Data(line.utf8))
+            try? handle.close()
+        } else {
+            try? Data(line.utf8).write(to: url)
+        }
+        #endif
+    }
 
     init() {
         var loaded = AppModel.isUITesting ? PlayerProgress() : store.load()
@@ -318,6 +346,22 @@ final class AppModel: ObservableObject {
             screen = .home
         case "map":
             screen = .map
+        case "daily":
+            // Home with the Daily Jar and the Twist of the week side by side, for the store picture.
+            update { p in
+                p.collection.totalCapsules = max(1, p.collection.totalCapsules)
+                p.keepSquishingAt = 0
+            }
+            screen = .home
+        case "shop":
+            // The purchase review pictures: a Buddy to shop for and a piggy bank ready to open.
+            update { p in
+                p.collection.totalCapsules = max(1, p.collection.totalCapsules)
+                p.piggy.add(forWin: 5200)
+            }
+            screen = .shop
+        case "settings":
+            screen = .settings
         case "book":
             screen = .book
         case "workshop", "workshop-child":
@@ -468,6 +512,16 @@ final class AppModel: ObservableObject {
         return index + 1 + (index >= storyLevelCount ? progress.endlessLaps * endlessCount : 0)
     }
 
+    /// False in a build with no ad SDK at all: the kids app, and the ads-free App Store build
+    /// (TestFlight workflow, "no_ads" on: no Google code, no tracking prompt, no "Remove Ads" name).
+    static var adsInBuild: Bool {
+        #if KIDS || NOADS
+        return false
+        #else
+        return true
+        #endif
+    }
+
     /// The creator build (TestFlight workflow, "creator" on) is for partners who film the game before
     /// launch: it has no tester tools and shows no ads at all, so no test ad ends up in a video.
     static func forThisBuild(_ config: GameConfig) -> GameConfig {
@@ -483,7 +537,7 @@ final class AppModel: ObservableObject {
         kids.mysteryBagEnabled = false
         kids.event = nil
         return kids
-        #elseif CREATOR
+        #elseif CREATOR || NOADS
         var quiet = config
         quiet.adsEnabled = false
         return quiet
@@ -1457,15 +1511,15 @@ final class AppModel: ObservableObject {
     /// Waiting: the box is there today. Ready: it can be opened right now (a video is loaded if one is needed).
     var dailyGiftWaiting: Bool {
         guard buddyActive, progress.dailyGiftDay != today else { return false }
-        if isGentleMode { return true }
+        if isGentleMode || !AppModel.adsInBuild { return true }
         return progress.optInAds.canWatch(today: today, cap: config.optInAdsPerDay) && (ownsRemoveAds || config.adsEnabled)
     }
 
     var dailyGiftReady: Bool {
-        dailyGiftWaiting && (isGentleMode || canOptIn(.dailyGift))
+        dailyGiftWaiting && (isGentleMode || !AppModel.adsInBuild || canOptIn(.dailyGift))
     }
 
-    var dailyGiftNeedsVideo: Bool { !isGentleMode && !ownsRemoveAds }
+    var dailyGiftNeedsVideo: Bool { !isGentleMode && !ownsRemoveAds && AppModel.adsInBuild }
 
     func takeDailyGift() {
         guard dailyGiftReady else { return }
@@ -1485,7 +1539,7 @@ final class AppModel: ObservableObject {
             self.haptics.win()
             self.say("treat")
         }
-        if isGentleMode { grant() } else { optIn(.dailyGift, granted: grant) }
+        if isGentleMode || !AppModel.adsInBuild { grant() } else { optIn(.dailyGift, granted: grant) }
     }
 
     /// Re-derived from the current storefront every time (unknown storefront = strictest).
@@ -2078,7 +2132,7 @@ final class AppModel: ObservableObject {
 
     // MARK: - Ads
 
-    #if KIDS
+    #if KIDS || NOADS
     private var trackingAllowed: Bool { false }
     #else
     private var trackingAllowed: Bool { ATTrackingManager.trackingAuthorizationStatus == .authorized }
@@ -2103,7 +2157,7 @@ final class AppModel: ObservableObject {
     /// Called when a board comes on screen. From level 7 the explainer line
     /// shows once, and its button leads to Apple's prompt.
     func levelStarted(number: Int) {
-        guard !AppModel.isUITesting,
+        guard !AppModel.isUITesting, AppModel.adsInBuild,
               AdPolicy.shouldAskTracking(profile: progress.age, storefront: storefront, levelStarting: number,
                                          alreadyAsked: progress.trackingAsked) else { return }
         trackingExplainer = true
@@ -2113,7 +2167,7 @@ final class AppModel: ObservableObject {
         guard trackingExplainer else { return }
         trackingExplainer = false
         update { $0.trackingAsked = true }
-        #if !KIDS
+        #if !KIDS && !NOADS
         Task {
             _ = await ATTrackingManager.requestTrackingAuthorization()
             ads.update(policy: currentAdPolicy)

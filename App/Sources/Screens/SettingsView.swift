@@ -28,7 +28,7 @@ struct SettingsView: View {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? ""
         let build = info?["CFBundleVersion"] as? String ?? ""
-        return "Squish Sort \(version) (\(build))"
+        return "Squishy Jars \(version) (\(build))"
     }
 
     var body: some View {
@@ -61,21 +61,39 @@ struct SettingsView: View {
                 }
                 Section {
                     if purchases.ownsRemoveAds {
-                        Label("Ads removed. Thank you!", systemImage: "heart.fill")
+                        Group {
+                            if AppModel.adsInBuild {
+                                Label("Ads removed. Thank you!", systemImage: "heart.fill")
+                            } else {
+                                Label("Workshop Pro is yours. Thank you!", systemImage: "heart.fill")
+                            }
+                        }
+                        .foregroundStyle(thanks ? Theme.bubblegum : Theme.plum)
+                        .scaleEffect(thanks ? 1.08 : 1)
+                        .animation(.spring(response: 0.35, dampingFraction: 0.5), value: thanks)
                     } else {
                         Button {
                             if model.isGentleMode { gateFor = .buy } else { buy() }
                         } label: {
                             HStack {
-                                Text("Remove Ads")
+                                if AppModel.adsInBuild { Text("Remove Ads") } else { Text("Workshop Pro") }
                                 Spacer()
-                                Text(purchases.product?.displayPrice ?? "").foregroundStyle(.secondary)
+                                if purchases.busy {
+                                    ProgressView()
+                                } else {
+                                    Text(purchases.product?.displayPrice ?? "").foregroundStyle(.secondary)
+                                }
                             }
                         }
+                        .disabled(purchases.busy)
                     }
                     Button("Restore purchases") { Task { await purchases.restore() } }
                 } footer: {
-                    Text("Remove Ads stops forced ads. Squishies are never for sale.")
+                    if AppModel.adsInBuild {
+                        Text("Remove Ads stops forced ads. Squishies are never for sale.")
+                    } else {
+                        Text("Workshop Pro opens every Workshop part, the Mixer, patterns and drawing, plus 3 free hints a day. Squishies are never for sale.")
+                    }
                 }
                 Section {
                     if model.isGentleMode {
@@ -85,7 +103,11 @@ struct SettingsView: View {
                         Button("Set up for a child") { model.switchToGentleMode() }
                     }
                 } footer: {
-                    Text("Gentle mode: fewer, child-safe ads, purchases behind a grown-up check, no countdowns.")
+                    if AppModel.adsInBuild {
+                        Text("Gentle mode: fewer, child-safe ads, purchases behind a grown-up check, no countdowns.")
+                    } else {
+                        Text("Gentle mode: purchases behind a grown-up check, no offers, no countdowns.")
+                    }
                 }
                 Section {
                     if model.showsPrivacyChoices {
@@ -93,7 +115,7 @@ struct SettingsView: View {
                     }
                     if !model.isGentleMode {
                         // Apple's own review page. Never offered in gentle mode.
-                        Link("Rate Squish Sort", destination: URL(string: "https://apps.apple.com/app/id6835495515?action=write-review")!)
+                        Link("Rate Squishy Jars", destination: URL(string: "https://apps.apple.com/app/id6835495515?action=write-review")!)
                     }
                     Link("Privacy policy", destination: URL(string: "https://squishsort.app/privacy")!)
                     Link("Support", destination: URL(string: "https://squishsort.app/support")!)
@@ -153,7 +175,11 @@ struct SettingsView: View {
     }
 
     private func buy() {
-        Task { thanks = await purchases.buy() }
+        Task {
+            let bought = await purchases.buy()
+            if bought { model.sounds.play("unlock_new") }
+            thanks = bought
+        }
     }
 
     /// A slider row: name, then the slider with a quiet and a loud mark.

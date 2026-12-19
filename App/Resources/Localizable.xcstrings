@@ -6833,24 +6833,24 @@
         }
       }
     },
-    "Rate Squish Sort": {
+    "Rate Squishy Jars": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sortを評価する"
+            "value": "Squishy Jarsを評価する"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sort 평가하기"
+            "value": "Squishy Jars 평가하기"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為 Squish Sort 評分"
+            "value": "為 Squishy Jars 評分"
           }
         }
       }
@@ -8285,24 +8285,24 @@
         }
       }
     },
-    "Squish Sort is the puzzle game these squishies come from (for ages 9 and over).": {
+    "Squishy Jars is the puzzle game these squishies come from (for ages 9 and over).": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sort は、このスクイーズたちが登場するパズルゲームです（9歳以上対象）。"
+            "value": "Squishy Jars は、このスクイーズたちが登場するパズルゲームです（9歳以上対象）。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sort는 이 스퀴시들이 나오는 퍼즐 게임입니다(9세 이상)."
+            "value": "Squishy Jars는 이 스퀴시들이 나오는 퍼즐 게임입니다(9세 이상)."
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sort 是這些軟軟登場的益智遊戲（適合 9 歲以上）。"
+            "value": "Squishy Jars 是這些軟軟登場的益智遊戲（適合 9 歲以上）。"
           }
         }
       }
@@ -10993,6 +10993,358 @@
     },
     "—": {
       "shouldTranslate": false
+    },
+    "Comes with Workshop Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工房Proについてきます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공방 Pro에 포함되어 있어요"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含在「工坊 Pro」中"
+          }
+        }
+      }
+    },
+    "Gentle mode: purchases behind a grown-up check, no offers, no countdowns.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "やさしいモード：購入はおとなの確認つき、おすすめ表示なし、カウントダウンなし。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "순한 모드: 구매는 어른 확인 후, 제안 없음, 카운트다운 없음."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫和模式：購買需大人確認、沒有推銷、沒有倒數計時。"
+          }
+        }
+      }
+    },
+    "What year were you born? This helps us pick the right settings for you.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何年生まれですか？あなたに合った設定にするために使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "몇 년에 태어났나요? 알맞은 설정을 고르는 데 사용해요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你是哪一年出生的？這能幫助我們選擇適合你的設定。"
+          }
+        }
+      }
+    },
+    "Workshop Pro": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工房Pro"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공방 Pro"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工坊 Pro"
+          }
+        }
+      }
+    },
+    "Workshop Pro is yours. Thank you!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工房Proを手に入れたよ。ありがとう！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공방 Pro를 얻었어요. 고마워요!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工坊 Pro 是你的了，謝謝！"
+          }
+        }
+      }
+    },
+    "Workshop Pro opens every Workshop part, the Mixer, patterns and drawing, plus 3 free hints a day. Squishies are never for sale.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工房Proで、工房のパーツ全部、ミキサー、もよう、お絵かきが使えて、毎日ヒントが3回無料になります。スクイーズは販売していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공방 Pro로 공방의 모든 부품, 믹서, 무늬, 그리기를 쓸 수 있고, 매일 힌트 3개가 무료예요. 스퀴시는 판매하지 않아요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工坊 Pro 可開啟工坊所有零件、混色器、圖案和畫畫，每天還有 3 次免費提示。軟軟絕不販售。"
+          }
+        }
+      }
+    },
+    "Advent calendar": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドベントカレンダー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어드벤트 캘린더"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聖誕倒數月曆"
+          }
+        }
+      }
+    },
+    "Buddy gifts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バディのプレゼント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버디 선물"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "夥伴禮物"
+          }
+        }
+      }
+    },
+    "Themes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主題"
+          }
+        }
+      }
+    },
+    "Gifts for your Buddy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バディへのプレゼント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버디에게 줄 선물"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送給夥伴的禮物"
+          }
+        }
+      }
+    },
+    "Coins buy hints, shuffles, gifts and themes. Squishies are earned by playing and are never for sale.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コインはヒント、シャッフル、プレゼント、テーマに使えます。スクイーズはプレイでもらえるもので、販売はしていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코인으로 힌트, 섞기, 선물, 테마를 살 수 있어요. 스퀴시는 플레이로 얻는 것이며 판매하지 않아요."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金幣可以買提示、洗牌、禮物和主題。軟軟只能靠玩遊戲獲得，絕不販售。"
+          }
+        }
+      }
+    },
+    "Tap the door!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "とびらをタップ！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문을 눌러 봐!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下門！"
+          }
+        }
+      }
+    },
+    "More doors to open!": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだあけられるとびらがあるよ！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열 수 있는 문이 더 있어!"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還有門可以打開！"
+          }
+        }
+      }
+    },
+    "Next door tomorrow": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つぎのとびらはあした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 문은 내일 열려"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一扇門明天開"
+          }
+        }
+      }
+    },
+    "Earlier door": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まえのとびら"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 문"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前一扇門"
+          }
+        }
+      }
+    },
+    "Later door": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つぎのとびら"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 문"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後一扇門"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

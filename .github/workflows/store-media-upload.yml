@@ -1,0 +1,50 @@
+name: Upload store pictures and preview
+
+# Uploads the finished Squishy Jars store pictures and the preview video to version 1.0.2 in App
+# Store Connect (made if missing). store/upload-runs.txt names the "Store pictures" run and the
+# "Preview video" run to take them from. Replaces the pictures in those sets. Submits nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['store/upload-runs.txt']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: store-media-upload
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Which runs
+        id: runs
+        run: |
+          echo "stills=$(sed -n 1p store/upload-runs.txt | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+          echo "video=$(sed -n 2p store/upload-runs.txt | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: store-screenshots
+          path: stills
+          run-id: ${{ steps.runs.outputs.stills }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview-video
+          path: video
+          run-id: ${{ steps.runs.outputs.video }}
+          github-token: ${{ github.token }}
+      - name: Upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt==2.9.0 cryptography==43.0.3
+          KEY_PATH="$RUNNER_TEMP/keys/AuthKey.p8" "$RUNNER_TEMP/venv/bin/python" scripts/upload_store_media.py stills video/squishy-jars-preview-886x1920.mp4
