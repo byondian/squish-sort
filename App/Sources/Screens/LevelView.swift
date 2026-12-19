@@ -705,7 +705,8 @@ struct LevelView: View {
                 // The board has the whole width, on an iPad too; the bars keep a comfortable one.
                 SpriteView(scene: controller.scene, options: [.allowsTransparency])
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .top) { if AppModel.isUITesting { testTaps } }
+                    // In the App Store pictures the test buttons are still there to tap, but too faint to see.
+                    .overlay(alignment: .top) { if AppModel.isUITesting { testTaps.opacity(ProcessInfo.processInfo.arguments.contains("-hideTestTaps") ? 0.02 : 1) } }
                 helpers.frame(maxWidth: 620)
             }
             .padding(.horizontal, 12)

@@ -215,7 +215,7 @@ struct HomeView: View {
                 if done {
                     Text("Done today").font(Theme.body(14)).opacity(0.7)
                 } else {
-                    Label { Text(verbatim: "+\(model.dailyJarCoins)") } icon: { CoinIcon() }.font(Theme.body(15))
+                    Label { Text(verbatim: "+\(model.dailyJarCoins)").lineLimit(1).fixedSize() } icon: { CoinIcon() }.font(Theme.body(15))
                 }
             }
             .foregroundStyle(Theme.plum)
