@@ -6833,24 +6833,24 @@
         }
       }
     },
-    "Rate Squish Sort": {
+    "Rate Squishy Jars": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sortを評価する"
+            "value": "Squishy Jarsを評価する"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sort 평가하기"
+            "value": "Squishy Jars 평가하기"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為 Squish Sort 評分"
+            "value": "為 Squishy Jars 評分"
           }
         }
       }
@@ -8285,24 +8285,24 @@
         }
       }
     },
-    "Squish Sort is the puzzle game these squishies come from (for ages 9 and over).": {
+    "Squishy Jars is the puzzle game these squishies come from (for ages 9 and over).": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sort は、このスクイーズたちが登場するパズルゲームです（9歳以上対象）。"
+            "value": "Squishy Jars は、このスクイーズたちが登場するパズルゲームです（9歳以上対象）。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sort는 이 스퀴시들이 나오는 퍼즐 게임입니다(9세 이상)."
+            "value": "Squishy Jars는 이 스퀴시들이 나오는 퍼즐 게임입니다(9세 이상)."
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Squish Sort 是這些軟軟登場的益智遊戲（適合 9 歲以上）。"
+            "value": "Squishy Jars 是這些軟軟登場的益智遊戲（適合 9 歲以上）。"
           }
         }
       }

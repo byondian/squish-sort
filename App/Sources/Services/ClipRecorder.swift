@@ -59,7 +59,7 @@ final class ClipRecorder: ObservableObject {
 }
 
 /// The Share button for a big moment. While the clip is being recorded it turns into the small
-/// "Squish Sort" mark that is seen in the clip.
+/// "Squishy Jars" mark that is seen in the clip.
 struct ClipControl: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject var clips: ClipRecorder
@@ -75,7 +75,7 @@ struct ClipControl: View {
             } else if clips.recording {
                 HStack(spacing: 6) {
                     Circle().fill(Theme.bubblegum).frame(width: 9, height: 9)
-                    Text(verbatim: "Squish Sort").font(Theme.title(15)).foregroundStyle(Theme.plum)
+                    Text(verbatim: "Squishy Jars").font(Theme.title(15)).foregroundStyle(Theme.plum)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .background(Capsule().fill(Color.white.opacity(0.9)))

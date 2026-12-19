@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Squish Sort logo: ten jelly letters, each with a slow wobble of its own.
+/// The Squishy Jars logo: ten jelly letters, each with a slow wobble of its own.
 /// One spring pop-in on first show. With Reduce Motion the letters just sit there.
 struct JellyLogo: View {
     /// 1 is the full size, 276 x 181 points.
@@ -46,7 +46,7 @@ struct JellyLogo: View {
         .scaleEffect(scale)
         .frame(width: JellyLogo.size.width * scale, height: JellyLogo.size.height * scale)
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "Squish Sort"))
+        .accessibilityLabel(Text(verbatim: "Squishy Jars"))
         .onAppear {
             start = Date()
             shown = true

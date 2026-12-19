@@ -28,7 +28,7 @@ struct SettingsView: View {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? ""
         let build = info?["CFBundleVersion"] as? String ?? ""
-        return "Squish Sort \(version) (\(build))"
+        return "Squishy Jars \(version) (\(build))"
     }
 
     var body: some View {
@@ -115,7 +115,7 @@ struct SettingsView: View {
                     }
                     if !model.isGentleMode {
                         // Apple's own review page. Never offered in gentle mode.
-                        Link("Rate Squish Sort", destination: URL(string: "https://apps.apple.com/app/id6835495515?action=write-review")!)
+                        Link("Rate Squishy Jars", destination: URL(string: "https://apps.apple.com/app/id6835495515?action=write-review")!)
                     }
                     Link("Privacy policy", destination: URL(string: "https://squishsort.app/privacy")!)
                     Link("Support", destination: URL(string: "https://squishsort.app/support")!)
