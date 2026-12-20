@@ -141,8 +141,10 @@ jobs:
           elif [ "$CREATOR" = "true" ]; then
             echo "Ads: none (creator build)"
           elif [ "$TESTER_TOOLS" = "false" ]; then
-            echo "::error::This is the build for App Review, but the ADMOB_APP_ID, ADMOB_INTERSTITIAL and ADMOB_REWARDED secrets are not all set. It would ship test ads. Stopping."
-            exit 1
+            # The build for App Review always carries the real ad ids. They are not secret (they are
+            # readable inside every copy of the app), so they stand here for when the secrets are unset.
+            EXTRA+=("ADMOB_APP_ID=ca-app-pub-7717732652717987~2003119752" "ADMOB_INTERSTITIAL=ca-app-pub-7717732652717987/1270465894" "ADMOB_REWARDED=ca-app-pub-7717732652717987/4142197932")
+            echo "Ads: real ids (from the workflow)"
           else
             echo "Ads: Google's test ids (ADMOB_* secrets are not set)"
           fi
