@@ -69,6 +69,11 @@ struct RopeSquishy: View {
         /// Each finger's path since it went down, on or beside him, and when it began.
         var paths: [Int: (points: [(x: Double, y: Double)], began: Date)] = [:]
         @Published var awake = true
+        /// The preview video's own finger (debug builds, "-previewDemo"): when it began and where it is.
+        var demoBegan: Date?
+        var demoAt: (x: Double, y: Double)?
+        var demoFrom = (x: 0.0, y: 0.0)
+        var demoDone = false
     }
 
     /// His spine in art units, from the art (the seat offset is already in).
@@ -83,7 +88,16 @@ struct RopeSquishy: View {
             TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !holder.awake)) { timeline in
                 Canvas { ctx, size in
                     step(timeline.date, size)
+                    #if DEBUG
+                    demo(timeline.date, size)
+                    #endif
                     draw(&ctx)
+                    if let at = holder.demoAt {
+                        // The finger, as a soft white dot.
+                        let dot = CGRect(x: at.x - 22, y: at.y - 22, width: 44, height: 44)
+                        ctx.fill(Path(ellipseIn: dot), with: .color(.white.opacity(0.75)))
+                        ctx.stroke(Path(ellipseIn: dot), with: .color(Theme.plum.opacity(0.35)), lineWidth: 2)
+                    }
                 }
             }
             FingerPad(began: { id, at, taps in
@@ -113,6 +127,55 @@ struct RopeSquishy: View {
             })
         }
     }
+
+    #if DEBUG
+    private static let demoID = -77
+    /// The preview video: a finger takes his head, pulls him out long, swings him about and lets go.
+    private func demo(_ now: Date, _ size: CGSize) {
+        let holder = self.holder
+        guard AppModel.isPreviewDemo, let rope = holder.rope else { return }
+        if holder.demoBegan == nil {
+            holder.demoBegan = now
+            AppModel.previewMark("snake")
+        }
+        let t = now.timeIntervalSince(holder.demoBegan ?? now)
+        let w = Double(size.width), h = Double(size.height)
+        // When the finger sets off from his head, then the times and places it passes, as parts of the view.
+        let begins = 1.2
+        let stops: [(t: Double, x: Double, y: Double)] = [(2.5, 0.84, 0.34), (3.5, 0.20, 0.20), (4.4, 0.80, 0.14), (5.1, 0.50, 0.10)]
+        guard t >= begins, !holder.demoDone else { return }
+        if t > stops[stops.count - 1].t + 0.45 {
+            let depth = max(rope.metric.D, rope.metric.unravel)
+            rope.release(RopeSquishy.demoID)
+            holder.demoAt = nil
+            holder.demoDone = true
+            if !rope.isHeld { onLetGo?(depth) }
+            return
+        }
+        if holder.demoAt == nil {
+            // He is taken by the head, wherever it is resting.
+            let head = (x: rope.p[0], y: rope.p[1])
+            guard rope.grab(RopeSquishy.demoID, x: head.x, y: head.y) else { return }
+            holder.demoAt = head
+            holder.demoFrom = head
+            model.sounds.play("pop", volume: 0.3)
+        }
+        var from = holder.demoFrom, since = begins
+        var to = (x: stops[0].x * w, y: stops[0].y * h), until = stops[0].t
+        for (n, stop) in stops.enumerated() where t >= stop.t {
+            from = (stop.x * w, stop.y * h)
+            since = stop.t
+            let next = stops[min(n + 1, stops.count - 1)]
+            to = (next.x * w, next.y * h)
+            until = max(next.t, stop.t + 0.01)
+        }
+        var u = min(1, max(0, (t - since) / (until - since)))
+        u = u * u * (3 - 2 * u)
+        let at = (x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u)
+        rope.move(RopeSquishy.demoID, x: at.x, y: at.y)
+        holder.demoAt = at
+    }
+    #endif
 
     private func build(_ size: CGSize) {
         let holder = self.holder

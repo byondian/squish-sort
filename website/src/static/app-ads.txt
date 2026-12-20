@@ -1,3 +1,2 @@
 # Squish Sort (com.ianatkinson.squishsort) authorised ad sellers.
-# The Google AdMob line is added once the AdMob account is verified:
-# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+google.com, pub-7717732652717987, DIRECT, f08c47fec0942fa0

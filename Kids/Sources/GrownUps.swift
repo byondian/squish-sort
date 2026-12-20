@@ -140,7 +140,7 @@ struct GrownUpsView: View {
                         Text("Support").font(Theme.body(15)).underline()
                     }
                     .accessibilityIdentifier("kids-support")
-                    Text("Squish Sort is the puzzle game these squishies come from (for ages 9 and over).")
+                    Text("Squishy Jars is the puzzle game these squishies come from (for ages 9 and over).")
                         .font(Theme.body(13)).foregroundStyle(Theme.plum.opacity(0.7))
                 }
             }

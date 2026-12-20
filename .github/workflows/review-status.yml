@@ -1,0 +1,25 @@
+name: App Review status
+# Prints the review state of 1.0 and its purchases. Changes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['.github/workflows/review-status.yml', 'scripts/review_status.py']
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Status
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD_NUMBER: "31"
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt==2.9.0 cryptography==43.0.3
+          KEY_PATH="$RUNNER_TEMP/keys/AuthKey.p8" "$RUNNER_TEMP/venv/bin/python" scripts/review_status.py

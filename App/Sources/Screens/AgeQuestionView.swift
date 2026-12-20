@@ -34,7 +34,9 @@ struct AgeQuestionView: View {
         VStack(spacing: 20) {
             Spacer()
             // The Buddy asks (Peach Bun, unless the player has swapped already).
-            SpeechBubble(text: String(localized: "What year were you born? This helps us show the right ads and settings."))
+            SpeechBubble(text: AppModel.adsInBuild
+                         ? String(localized: "What year were you born? This helps us show the right ads and settings.")
+                         : String(localized: "What year were you born? This helps us pick the right settings for you."))
             SquishRefView(ref: model.progress.buddy.squishy ?? "peach-bun").frame(width: 120, height: 120)
             // Two taps and no wheel: the decade, then the year. Nothing is chosen to begin with.
             if let decade {

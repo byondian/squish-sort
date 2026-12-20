@@ -1,0 +1,27 @@
+name: Select the review build
+# Waits for the uploaded build to finish processing and selects it on the 1.0 version. Submits nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['.github/workflows/set-review-build.yml', 'scripts/set_review_build.py']
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select build 130 on 1.0.2
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD_NUMBER: "130"
+          MARKETING: "1.0.2"
+          APP_VERSION: "1.0.2"
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt==2.9.0 cryptography==43.0.3
+          KEY_PATH="$RUNNER_TEMP/keys/AuthKey.p8" "$RUNNER_TEMP/venv/bin/python" scripts/set_review_build.py

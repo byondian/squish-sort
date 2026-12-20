@@ -1,15 +1,25 @@
 name: Store screenshots
 
-# Manual only: runs the app on the biggest iPhone simulator and on a 13 inch iPad in four languages,
-# takes the six App Store pictures on each, puts the captions on and keeps them as a download
-# (store-screenshots, with the iPad set under store/ipad).
+# Runs the app on the biggest iPhone simulator and on a 13 inch iPad in four languages and keeps the
+# raw screens for the App Store pictures as a download (store-raw). The captions and colours are put
+# on by the "Store pictures" job (store-compose.yml), which is quick and runs on Linux.
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['App/UITests/StoreShotTests.swift', '.github/workflows/screenshots.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-screenshots
+  cancel-in-progress: true
 
 jobs:
   screenshots:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - name: Select the newest Xcode
@@ -18,7 +28,7 @@ jobs:
         run: |
           brew install xcodegen
           xcodegen generate
-      - name: Take the pictures
+      - name: Take the iPhone screens
         run: |
           set -o pipefail
           # The 6.9 inch iPhone: the one size the App Store asks for.
@@ -30,9 +40,11 @@ jobs:
           xcodebuild test -project SquishSort.xcodeproj -scheme SquishSort -resultBundlePath shots.xcresult \
             -destination "id=$UDID" -only-testing:SquishSortUITests/StoreShotTests CODE_SIGNING_ALLOWED=NO \
             | tee test.log | grep -E "Test Case|error:|TEST" || true
-          xcrun xcresulttool export attachments --path shots.xcresult --output-path raw
+          mkdir -p raw
+          xcrun xcresulttool export attachments --path shots.xcresult --output-path raw/iphone
           grep -q "TEST SUCCEEDED" test.log || { grep -E "error:|failed" test.log | head -40; exit 1; }
-      - name: Take the iPad pictures
+          xcrun simctl shutdown "$UDID" || true
+      - name: Take the iPad screens
         run: |
           set -o pipefail
           # The 13 inch iPad: the one iPad size the App Store asks for.
@@ -48,30 +60,12 @@ jobs:
           xcodebuild test -project SquishSort.xcodeproj -scheme SquishSort -resultBundlePath shots-ipad.xcresult \
             -destination "id=$UDID" -only-testing:SquishSortUITests/StoreShotTests CODE_SIGNING_ALLOWED=NO \
             | tee test-ipad.log | grep -E "Test Case|error:|TEST" || true
-          xcrun xcresulttool export attachments --path shots-ipad.xcresult --output-path raw-ipad
+          xcrun xcresulttool export attachments --path shots-ipad.xcresult --output-path raw/ipad
           grep -q "TEST SUCCEEDED" test-ipad.log || { grep -E "error:|failed" test-ipad.log | head -40; exit 1; }
-      - name: Put the captions on
-        run: |
-          python3 -m pip install --quiet --user --break-system-packages pillow==10.4.0
-          python3 scripts/store_shots.py raw store
-          python3 scripts/store_shots.py raw-ipad store/ipad ipad
-      - name: Keep the screenshots
+      - name: Keep the raw screens
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: store-screenshots
-          path: store
+          name: store-raw
+          path: raw
           retention-days: 30
-      - name: Print small copies in the log
-        if: always()
-        continue-on-error: true
-        run: |
-          python3 - <<'PY'
-          import base64, glob, subprocess
-          for src in sorted(glob.glob("store/**/*.png", recursive=True)):
-              out = "/tmp/small.jpg"
-              subprocess.run(["sips", "-Z", "700", "-s", "format", "jpeg", "-s", "formatOptions", "55", src, "--out", out], check=False, capture_output=True)
-              data = base64.b64encode(open(out, "rb").read()).decode()
-              print("PICTURE-BEGIN " + src)
-              for i in range(0, len(data), 4000): print("PICTURE " + data[i:i + 4000])
-              print("PICTURE-END")
-          PY

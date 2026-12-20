@@ -14,6 +14,10 @@ on:
         description: "Build and test Squishy Workshop (the kids app) instead of Squish Sort"
         type: boolean
         default: false
+      no_ads:
+        description: "Build and test the ads-free Squish Sort (no Google ad code, as the TestFlight no_ads build)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}-${{ inputs.kids && 'kids' || 'app' }}
@@ -50,6 +54,9 @@ jobs:
       - uses: actions/checkout@v5
       - name: Select the newest Xcode
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Leave the ads out (ads-free build only)
+        if: ${{ inputs.no_ads }}
+        run: python3 scripts/strip_ads.py
       - name: Generate the Xcode project
         run: |
           brew install xcodegen
@@ -57,16 +64,17 @@ jobs:
       - name: Run UI tests
         env:
           QUICK: ${{ inputs.quick }}
+          FLAG: ${{ inputs.no_ads && 'NOADS' || '' }}
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           echo "Simulator $UDID"
-          PICK="-skip-testing:SquishSortUITests/StoreShotTests"
+          PICK="-skip-testing:SquishSortUITests/StoreShotTests -skip-testing:SquishSortUITests/PreviewTests"
           if [ "$QUICK" = "true" ]; then
             PICK="-only-testing:SquishSortUITests/GoldenPathTests/testWorkshopMakesASquishy -only-testing:SquishSortUITests/GoldenPathTests/testWorkshopShowsAChildNoPricesAndNoShop"
           fi
           xcodebuild test -project SquishSort.xcodeproj -scheme SquishSort -resultBundlePath ui.xcresult \
-            -destination "id=$UDID" $PICK CODE_SIGNING_ALLOWED=NO \
+            -destination "id=$UDID" $PICK CODE_SIGNING_ALLOWED=NO TESTER_FLAG="$FLAG" \
             | tee test.log | grep -E "Test Case|error:|TEST|FIRST-SQUISH|GOLDEN-PATH workshop" || true
           # Pictures the tests kept (the soft squishy at rest and just squeezed), for a look without a phone.
           xcrun xcresulttool export attachments --path ui.xcresult --output-path shots || true
@@ -109,7 +117,8 @@ jobs:
                   print("PICTURE-END")
           PY
       - name: Launch smoke test on an older iOS (17 or 18)
-        if: ${{ !inputs.quick }}
+        # The ads-free check runs the main UI tests only.
+        if: ${{ !inputs.quick && !inputs.no_ads }}
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next((x['udid'] for k,v in sorted(d.items()) if 'iOS-17' in k or 'iOS-18' in k for x in v if x['name'].startswith('iPhone')), ''))")
           if [ -z "$UDID" ]; then
@@ -130,7 +139,8 @@ jobs:
             -only-testing:SquishSortUITests/GoldenPathTests/testHomeTopBarLinesUp CODE_SIGNING_ALLOWED=NO | tee smoke.log | grep -E "Test Case|error:|TEST" || true
           grep -q "TEST SUCCEEDED" smoke.log
       - name: Launch on an iPad
-        if: ${{ !inputs.quick }}
+        # The ads-free check runs the main UI tests only.
+        if: ${{ !inputs.quick && !inputs.no_ads }}
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
@@ -154,7 +164,8 @@ jobs:
             -only-testing:SquishSortUITests/GoldenPathTests/testWorkshopMakesASquishy CODE_SIGNING_ALLOWED=NO | tee ipad.log | grep -E "Test Case|error:|TEST" || true
           grep -q "TEST SUCCEEDED" ipad.log
       - name: Home top bar on the smallest and the largest iPhone
-        if: ${{ !inputs.quick }}
+        # The ads-free check runs the main UI tests only.
+        if: ${{ !inputs.quick && !inputs.no_ads }}
         run: |
           # The main run covers one phone; these two cover the ends of the range, so the bar cannot slip on either.
           for PICK in small large; do

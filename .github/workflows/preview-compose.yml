@@ -1,0 +1,62 @@
+name: Preview video
+
+# Cuts the App Store preview video from the recording kept by a "Preview video recording" run (its
+# number is in store/preview-run.txt), keeps it as a download (preview-video) and prints a strip of
+# its frames in the log. Uploads nothing to Apple.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['scripts/preview_cut.py', 'store/preview-run.txt', '.github/workflows/preview-compose.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: preview-compose
+  cancel-in-progress: true
+
+jobs:
+  cut:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Which recording
+        id: raw
+        run: echo "run=$(tr -d '[:space:]' < store/preview-run.txt)" >> "$GITHUB_OUTPUT"
+      - name: Fetch the recording
+        uses: actions/download-artifact@v4
+        with:
+          name: preview-raw
+          path: preview
+          run-id: ${{ steps.raw.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Tools
+        run: |
+          which ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+      - name: Cut the video
+        run: |
+          mkdir -p out
+          python3 scripts/preview_cut.py preview out/squishy-jars-preview-886x1920.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate -of default=nw=1 out/squishy-jars-preview-886x1920.mp4
+      - name: Keep the video
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-video
+          path: out
+          retention-days: 30
+      - name: Print frames in the log
+        if: always()
+        continue-on-error: true
+        run: |
+          # Two frames a second, twelve to a row.
+          ffmpeg -v error -y -i out/squishy-jars-preview-886x1920.mp4 -vf "fps=2,scale=150:-1,tile=12x6" -frames:v 1 -q:v 6 /tmp/frames.jpg
+          python3 - <<'PY'
+          import base64
+          data = base64.b64encode(open("/tmp/frames.jpg", "rb").read()).decode()
+          print("PICTURE-BEGIN preview-frames")
+          for i in range(0, len(data), 4000): print("PICTURE " + data[i:i + 4000])
+          print("PICTURE-END")
+          PY

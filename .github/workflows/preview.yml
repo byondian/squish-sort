@@ -1,0 +1,65 @@
+name: Preview video recording
+
+# Records the simulator's screen while PreviewTests plays the scenes of the App Store preview video,
+# and keeps the recording with its scene marks as a download (preview-raw). The video is cut by the
+# "Preview video" job (preview-compose.yml) on Linux. Uploads nothing to Apple.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['App/UITests/PreviewTests.swift', '.github/workflows/preview.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-recording
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select the newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if 'Pro Max' in x['name']))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcodebuild build-for-testing -project SquishSort.xcodeproj -scheme SquishSort \
+            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO | grep -E "error:|BUILD" || true
+      - name: Record the scenes
+        run: |
+          set -o pipefail
+          mkdir -p preview
+          rm -f /tmp/preview-marks.txt
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force preview/raw.mov 2> rec.log &
+          REC=$!
+          for i in $(seq 1 60); do grep -q "Recording started" rec.log && break; sleep 0.5; done
+          python3 -c "import time; print(time.time())" > preview/t0.txt
+          cat rec.log
+          xcodebuild test-without-building -project SquishSort.xcodeproj -scheme SquishSort \
+            -destination "id=$UDID" -only-testing:SquishSortUITests/PreviewTests CODE_SIGNING_ALLOWED=NO \
+            | tee preview/test.log | grep -E "Test Case|error:|TEST" || true
+          kill -INT $REC
+          wait $REC || true
+          cp /tmp/preview-marks.txt preview/marks.txt || echo "::error::The app wrote no scene marks."
+          cat preview/marks.txt || true
+          ls -la preview
+          grep -q "TEST EXECUTE SUCCEEDED" preview/test.log || { grep -E "error:|failed" preview/test.log | head -40; exit 1; }
+      - name: Keep the recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-raw
+          path: preview
+          retention-days: 30

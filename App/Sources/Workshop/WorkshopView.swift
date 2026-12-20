@@ -1019,7 +1019,7 @@ struct WorkshopView: View {
                 }
             case .pro:
                 // Only ever reached by a player of 13 or over. The price is in the shop, not here.
-                Text("Comes with Remove Ads")
+                if AppModel.adsInBuild { Text("Comes with Remove Ads") } else { Text("Comes with Workshop Pro") }
                 Spacer()
                 Button("See") { model.screen = .shop }
                     .buttonStyle(SquishButtonStyle(fill: Theme.grape))
