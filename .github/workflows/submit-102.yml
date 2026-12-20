@@ -1,0 +1,25 @@
+name: Submit 1.0.2 for review
+# Ian said "Submit" on 20 Dec 2026: sends version 1.0.2 (build 130) to App Review. Runs when store/submit-102.txt changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-rr0lct]
+    paths: ['store/submit-102.txt']
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submit
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD_NUMBER: "130"
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt==2.9.0 cryptography==43.0.3
+          KEY_PATH="$RUNNER_TEMP/keys/AuthKey.p8" "$RUNNER_TEMP/venv/bin/python" scripts/submit_102.py
